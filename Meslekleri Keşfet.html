@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KARİYER EVRENİ // 3D Meslek Keşif Platformu</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg: #060813;
+      --accent: #38bdf8;
+      --accent-2: #a855f7;
+      --glass: rgba(12, 17, 34, 0.72);
+      --border: rgba(255, 255, 255, 0.14);
+      --text-muted: rgba(255, 255, 255, 0.72);
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: var(--bg);
+      color: #ffffff;
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      user-select: none;
+    }
+
+    /* 3D Sahne */
+    #universe-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      display: block;
+    }
+
+    /* Üst Bar */
+    header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: 1.1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    header > * {
+      pointer-events: auto;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      background: var(--glass);
+      border: 1px solid var(--border);
+      padding: 0.55rem 1.1rem;
+      border-radius: 999px;
+      backdrop-filter: blur(12px);
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 0 12px var(--accent);
+    }
+
+    .brand span {
+      font-weight: 800;
+      font-size: 0.95rem;
+      letter-spacing: 0.8px;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 0.7rem;
+    }
+
+    .btn {
+      padding: 0.6rem 1.15rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--glass);
+      color: #fff;
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(12px);
+      transition: all 0.25s ease;
+    }
+
+    .btn:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(56, 189, 248, 0.25);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border: none;
+      color: #050711;
+      font-weight: 700;
+    }
+
+    /* Genel Bakış Başlığı */
+    .overview-banner {
+      position: fixed;
+      top: 5.2rem;
+      left: 50%;
+      transform: translateX(-50%);
+      text-align: center;
+      z-index: 15;
+      pointer-events: none;
+      transition: opacity 0.4s ease, transform 0.4s ease;
+      max-width: 620px;
+      width: 90%;
+    }
+
+    .overview-banner.hidden {
+      opacity: 0;
+      transform: translate(-50%, -15px);
+    }
+
+    .overview-banner h1 {
+      font-size: clamp(1.6rem, 3.2vw, 2.5rem);
+      font-weight: 800;
+      margin-bottom: 0.4rem;
+      text-shadow: 0 4px 24px rgba(0, 0, 0, 0.8);
+    }
+
+    .overview-banner p {
+      font-size: 0.95rem;
+      color: var(--text-muted);
+    }
+
+    /* Meslek Bilgi Kartı (Sol Panel) */
+    .info-panel {
+      position: fixed;
+      left: 2.2rem;
+      top: 50%;
+      transform: translateY(-50%) translateX(-30px);
+      width: min(430px, calc(100vw - 3rem));
+      max-height: 74vh;
+      overflow-y: auto;
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 1.8rem;
+      backdrop-filter: blur(18px);
+      z-index: 20;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+
+    .info-panel.active {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(-50%) translateX(0);
+    }
+
+    .category-tag {
+      display: inline-block;
+      padding: 0.3rem 0.8rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      margin-bottom: 0.9rem;
+    }
+
+    .info-panel h2 {
+      font-size: 1.75rem;
+      font-weight: 800;
+      margin-bottom: 0.7rem;
+      line-height: 1.2;
+    }
+
+    .info-desc {
+      font-size: 0.95rem;
+      line-height: 1.65;
+      color: rgba(255, 255, 255, 0.86);
+      margin-bottom: 1.3rem;
+    }
+
+    .info-block {
+      margin-bottom: 1.2rem;
+    }
+
+    .info-block h4 {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--accent);
+      margin-bottom: 0.55rem;
+    }
+
+    .skills-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    .skill-chip {
+      padding: 0.35rem 0.75rem;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 0.8rem;
+      font-weight: 500;
+    }
+
+    .fact-box {
+      padding: 0.9rem 1rem;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.05);
+      border-left: 3px solid var(--accent);
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .panel-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 1.4rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+      gap: 0.6rem;
+    }
+
+    /* Alt Meslek Seçici Dock */
+    .dock {
+      position: fixed;
+      bottom: 1.3rem;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 0.5rem;
+      padding: 0.5rem;
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      backdrop-filter: blur(16px);
+      z-index: 20;
+      max-width: 94vw;
+      overflow-x: auto;
+    }
+
+    .dock::-webkit-scrollbar {
+      display: none;
+    }
+
+    .dock-item {
+      padding: 0.5rem 0.95rem;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.25s ease;
+    }
+
+    .dock-item:hover {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .dock-item.active {
+      background: #ffffff;
+      color: #060813;
+      box-shadow: 0 4px 15px rgba(255, 255, 255, 0.25);
+    }
+
+    /* Hover Tooltip */
+    #hover-tooltip {
+      position: fixed;
+      pointer-events: none;
+      padding: 0.45rem 0.85rem;
+      border-radius: 10px;
+      background: rgba(6, 8, 19, 0.9);
+      border: 1px solid var(--accent);
+      color: #fff;
+      font-size: 0.82rem;
+      font-weight: 600;
+      z-index: 30;
+      opacity: 0;
+      transform: translate(12px, 12px);
+      transition: opacity 0.15s ease;
+      white-space: nowrap;
+    }
+
+    /* Mini Test Modalı */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 6, 15, 0.78);
+      backdrop-filter: blur(8px);
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: min(500px, 100%);
+      background: #0d1326;
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 2rem;
+      box-shadow: 0 25px 70px rgba(0, 0, 0, 0.7);
+    }
+
+    .modal-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.2rem;
+    }
+
+    .modal-step {
+      font-size: 0.8rem;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .close-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 1.4rem;
+      cursor: pointer;
+    }
+
+    .modal h3 {
+      font-size: 1.35rem;
+      margin-bottom: 1.2rem;
+    }
+
+    .quiz-options {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .quiz-opt {
+      text-align: left;
+      padding: 0.95rem 1.1rem;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      color: #fff;
+      font-family: inherit;
+      font-size: 0.92rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .quiz-opt:hover {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+      transform: translateX(4px);
+    }
+
+    @media (max-width: 860px) {
+      header {
+        padding: 0.9rem 1rem;
+      }
+      .info-panel {
+        left: 50%;
+        top: auto;
+        bottom: 5.2rem;
+        transform: translateX(-50%) translateY(20px);
+        max-height: 46vh;
+        padding: 1.3rem;
+      }
+      .info-panel.active {
+        transform: translateX(-50%) translateY(0);
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="universe-canvas"></canvas>
+
+  <header>
+    <div class="brand">
+      <div class="brand-dot"></div>
+      <span>KARİYER EVRENİ</span>
+    </div>
+    <div class="header-actions">
+      <button class="btn" id="overview-btn">Evren Görünümü</button>
+      <button class="btn btn-primary" id="quiz-btn">Hangi Meslek Bana Göre?</button>
+    </div>
+  </header>
+
+  <div class="overview-banner" id="overview-banner">
+    <h1>Geleceğin Mesleklerini 3D Keşfet</h1>
+    <p>Sahnedeki 3 boyutlu sembollerden birine tıkla veya alt menüden bir meslek seç.</p>
+  </div>
+
+  <!-- Meslek Detay Kartı -->
+  <aside class="info-panel" id="info-panel">
+    <span class="category-tag" id="p-category">TEKNOLOJİ</span>
+    <h2 id="p-title">Yazılım Mühendisi</h2>
+    <p class="info-desc" id="p-desc"></p>
+
+    <div class="info-block">
+      <h4>Temel Beceriler</h4>
+      <div class="skills-wrap" id="p-skills"></div>
+    </div>
+
+    <div class="info-block">
+      <h4>Kimler İçin Uygun &amp; Günlük Hayat</h4>
+      <div class="fact-box" id="p-fact"></div>
+    </div>
+
+    <div class="panel-footer">
+      <button class="btn" id="prev-btn">← Önceki</button>
+      <button class="btn" id="back-overview-btn">Tüm Evren</button>
+      <button class="btn btn-primary" id="next-btn">Sonraki →</button>
+    </div>
+  </aside>
+
+  <!-- Alt Seçim Çubuğu -->
+  <nav class="dock" id="dock"></nav>
+
+  <!-- Hover Etiketi -->
+  <div id="hover-tooltip"></div>
+
+  <!-- Mini Kariyer Testi Modalı -->
+  <div class="modal-backdrop" id="quiz-modal">
+    <div class="modal">
+      <div class="modal-top">
+        <span class="modal-step" id="quiz-step">SORU 1 / 3</span>
+        <button class="close-btn" id="close-quiz">&times;</button>
+      </div>
+      <h3 id="quiz-question"></h3>
+      <div class="quiz-options" id="quiz-options"></div>
+    </div>
+  </div>
+
+  <!-- Three.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <script>
+    // --- MESLEK VERİLERİ ---
+    const professions = [
+      {
+        id: 'software',
+        name: 'Yazılım Mühendisi',
+        category: 'Teknoloji & Kodlama',
+        color: '#38bdf8',
+        hex: 0x38bdf8,
+        desc: 'Karmaşık problemleri algoritmalara ve çalışan dijital ürünlere dönüştürür. Mobil uygulamalardan yapay zekâ sistemlerine kadar modern dünyanın görünmeyen mimarlarıdır.',
+        skills: ['Algoritma Mantığı', 'Python / JS', 'Problem Çözme', 'Sistem Tasarımı', 'Takım Çalışması'],
+        fact: 'Mantık yürütmeyi, yeni araçlar öğrenmeyi ve sıfırdan bir ürün inşa edip insanların kullanmasını izlemeyi sevenler için harika bir alandır.'
+      },
+      {
+        id: 'biotech',
+        name: 'Doktor & Biyoteknoloji',
+        category: 'Sağlık & Yaşam Bilimi',
+        color: '#10b981',
+        hex: 0x10b981,
+        desc: 'İnsan sağlığını korumak, hastalıkları teşhis etmek ve genetik/biyolojik araştırmalarla yeni tedaviler geliştirmek için bilimle insanı bir araya getirir.',
+        skills: ['Biyoloji & Kimya', 'Empati', 'Dikkat & Analiz', 'Soğukkanlılık', 'Sürekli Öğrenme'],
+        fact: 'İnsanlara doğrudan yardım etmekten mutluluk duyan, yaşam bilimine ve araştırmaya meraklı kişiler bu alanda büyük tatmin yaşar.'
+      },
+      {
+        id: 'architect',
+        name: 'Mimar',
+        category: 'Yapı & Mekân Tasarımı',
+        color: '#f59e0b',
+        hex: 0xf59e0b,
+        desc: 'İnsanların yaşadığı, çalıştığı ve ilham aldığı mekânları hem estetik hem de güvenli şekilde tasarlar. Sanat ile mühendisliğin kesişim noktasında durur.',
+        skills: ['3D Mekân Algısı', 'Çizim & CAD', 'Sürdürülebilirlik', 'Proje Yönetimi', 'Estetik Bakış'],
+        fact: 'Şehirleri gezerken binaların ışık alışını ve formunu inceleyen, hayalindeki mekânı gerçeğe dönüştürmek isteyenler için idealdir.'
+      },
+      {
+        id: 'space',
+        name: 'Uzay Bilimcisi / Astronot',
+        category: 'Havacılık & Uzay',
+        color: '#818cf8',
+        hex: 0x818cf8,
+        desc: 'Evrenin işleyişini araştırır, uydu ve keşif araçları geliştirir veya yörünge görevlerinde bilimsel deneyler yürütür. Bilinmeyeni keşfetmenin öncüsüdür.',
+        skills: ['Fizik & Matematik', 'Veri Analizi', 'Dayanıklılık', 'Kriz Yönetimi', 'Yabancı Dil'],
+        fact: 'Gökyüzüne baktığında yıldızların ötesini merak eden, yüksek disiplinli ve sınırları zorlamayı seven zihinlere hitap eder.'
+      },
+      {
+        id: 'designer',
+        name: '3D & Dijital Tasarımcı',
+        category: 'Sanat & Yaratıcılık',
+        color: '#ec4899',
+        hex: 0xec4899,
+        desc: 'Oyun dünyaları, animasyonlar, kullanıcı arayüzleri ve marka kimlikleri üretir. Karmaşık fikirleri göz alıcı ve anlaşılır görsel deneyimlere çevirir.',
+        skills: ['Renk & Kompozisyon', 'Blender / Three.js', 'UI/UX', 'Hayal Gücü', 'Hikâye Anlatımı'],
+        fact: 'Görsel dünyalara hayranlık duyan, estetik detaylara önem veren ve dijital tuvalde özgün eserler yaratmak isteyenler için biçilmiş kaftandır.'
+      },
+      {
+        id: 'cyber',
+        name: 'Siber Güvenlik Uzmanı',
+        category: 'Güvenlik & Savunma',
+        color: '#ef4444',
+        hex: 0xef4444,
+        desc: 'Dijital sistemleri, verileri ve ağları siber saldırılara karşı korur. Sistemlerdeki zayıf noktaları saldırganlardan önce bulup kapatan dijital kalkanlardır.',
+        skills: ['Ağ Teknolojileri', 'Etik Hackleme', 'Kriptografi', 'Analitik Düşünce', 'Detay Odaklılık'],
+        fact: 'Bulmaca çözmeyi, sistemlerin nasıl açık verdiğini merak etmeyi ve dedektif gibi iz sürmeyi sevenler bu alanda parlar.'
+      }
+    ];
+
+    // --- THREE.JS SAHNE KURULUMU ---
+    const canvas = document.getElementById('universe-canvas');
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x060813, 0.018);
+
+    const camera = new THREE.PerspectiveCamera(
+      55,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      500
+    );
+
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      alpha: true
+    });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+    // Işıklar
+    scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.1);
+    dirLight.position.set(15, 25, 20);
+    scene.add(dirLight);
+
+    const centerLight = new THREE.PointLight(0x38bdf8, 2, 45);
+    centerLight.position.set(0, 3, 0);
+    scene.add(centerLight);
+
+    // Arka Plan Yıldızları
+    const starCount = 1800;
+    const starGeo = new THREE.BufferGeometry();
+    const starPos = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount; i++) {
+      starPos[i * 3] = (Math.random() - 0.5) * 140;
+      starPos[i * 3 + 1] = (Math.random() - 0.5) * 90;
+      starPos[i * 3 + 2] = (Math.random() - 0.5) * 140;
+    }
+    starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+    const stars = new THREE.Points(
+      starGeo,
+      new THREE.PointsMaterial({ size: 0.18, color: 0xcbd5e1, transparent: true, opacity: 0.75 })
+    );
+    scene.add(stars);
+
+    // Yörünge Halkası (Zemin Referansı)
+    const orbitRadius = 12.5;
+    const ringGeo = new THREE.RingGeometry(orbitRadius - 0.05, orbitRadius + 0.05, 96);
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.14
+    });
+    const floorRing = new THREE.Mesh(ringGeo, ringMat);
+    floorRing.rotation.x = Math.PI / 2;
+    floorRing.position.y = -2.6;
+    scene.add(floorRing);
+
+    // Merkezdeki Kariyer Pusulası Çekirdeği
+    const compassCore = new THREE.Mesh(
+      new THREE.OctahedronGeometry(1.4, 0),
+      new THREE.MeshStandardMaterial({
+        color: 0x1e293b,
+        emissive: 0x38bdf8,
+        emissiveIntensity: 0.45,
+        metalness: 0.8,
+        roughness: 0.2
+      })
+    );
+    scene.add(compassCore);
+
+    // --- HER MESLEK İÇİN ÖZEL 3D MODEL OLUŞTURUCU ---
+    const stationGroups = [];
+
+    function tagGroup(group, index) {
+      group.traverse((child) => {
+        if (child.isMesh) {
+          child.userData.stationIndex = index;
+        }
+      });
+    }
+
+    function createProfessionModel(prof, index) {
+      const group = new THREE.Group();
+      const angle = (index / professions.length) * Math.PI * 2;
+      group.position.set(
+        Math.cos(angle) * orbitRadius,
+        0,
+        Math.sin(angle) * orbitRadius
+      );
+      group.userData = { angle, baseY: 0, index };
+
+      const mainMat = new THREE.MeshStandardMaterial({
+        color: prof.hex,
+        metalness: 0.45,
+        roughness: 0.25
+      });
+      const darkMat = new THREE.MeshStandardMaterial({
+        color: 0x0f172a,
+        metalness: 0.7,
+        roughness: 0.3
+      });
+      const wireMat = new THREE.MeshBasicMaterial({
+        color: prof.hex,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.55
+      });
+
+      // Yerleşim Alt Kaidesi (Işıklı halka)
+      const ped = new THREE.Mesh(
+        new THREE.TorusGeometry(1.7, 0.04, 12, 48),
+        new THREE.MeshBasicMaterial({ color: prof.hex, transparent: true, opacity: 0.5 })
+      );
+      ped.rotation.x = Math.PI / 2;
+      ped.position.y = -2.2;
+      group.add(ped);
+
+      // Mesleğe Özel Geometri
+      const modelRoot = new THREE.Group();
+      group.add(modelRoot);
+      group.userData.modelRoot = modelRoot;
+
+      if (prof.id === 'software') {
+        const innerCube = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.4, 1.4), darkMat);
+        const outerWire = new THREE.Mesh(new THREE.BoxGeometry(1.85, 1.85, 1.85), wireMat);
+        const ring1 = new THREE.Mesh(new THREE.TorusGeometry(2.1, 0.05, 12, 48), mainMat);
+        ring1.rotation.x = Math.PI / 3;
+        const ring2 = new THREE.Mesh(new THREE.TorusGeometry(2.1, 0.05, 12, 48), mainMat);
+        ring2.rotation.y = Math.PI / 3;
+        modelRoot.add(innerCube, outerWire, ring1, ring2);
+      } else if (prof.id === 'biotech') {
+        // 3D DNA Çift Sarmalı
+        const steps = 11;
+        for (let i = 0; i < steps; i++) {
+          const y = (i - (steps - 1) / 2) * 0.38;
+          const a = i * 0.55;
+          const r = 0.85;
+          const s1 = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 16), mainMat);
+          s1.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
+          const s2 = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 16), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: prof.hex, emissiveIntensity: 0.4 }));
+          s2.position.set(-Math.cos(a) * r, y, -Math.sin(a) * r);
+
+          const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, r * 2, 8), wireMat);
+          bar.position.y = y;
+          bar.rotation.z = Math.PI / 2;
+          bar.rotation.y = -a;
+          modelRoot.add(s1, s2, bar);
+        }
+      } else if (prof.id === 'architect') {
+        // Modernist Mimari Yapılar
+        const b1 = new THREE.Mesh(new THREE.BoxGeometry(0.9, 2.8, 0.9), darkMat);
+        b1.position.set(-0.55, 0.1, 0.2);
+        const b1Wire = new THREE.Mesh(new THREE.BoxGeometry(0.94, 2.84, 0.94), wireMat);
+        b1Wire.position.copy(b1.position);
+
+        const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.9, 0.85), mainMat);
+        b2.position.set(0.55, -0.35, -0.2);
+
+        const b3 = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.35, 0.9), darkMat);
+        b3.position.set(0, 1.15, 0);
+
+        const base = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.18, 2.2), mainMat);
+        base.position.set(0, -1.35, 0);
+        modelRoot.add(b1, b1Wire, b2, b3, base);
+      } else if (prof.id === 'space') {
+        // Halkalı Gezegen ve Uydu
+        const planet = new THREE.Mesh(new THREE.SphereGeometry(1.25, 32, 32), mainMat);
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(1.7, 2.45, 48),
+          new THREE.MeshBasicMaterial({ color: 0xc7d2fe, side: THREE.DoubleSide, transparent: true, opacity: 0.65 })
+        );
+        ring.rotation.x = Math.PI / 2.4;
+        ring.rotation.y = 0.3;
+
+        const moon = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 16), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+        moon.position.set(2.3, 0.8, 0.5);
+        modelRoot.add(planet, ring, moon);
+      } else if (prof.id === 'designer') {
+        // Kristal Sanat Heykeli
+        const crystal = new THREE.Mesh(new THREE.IcosahedronGeometry(1.3, 0), mainMat);
+        const halo = new THREE.Mesh(new THREE.TorusKnotGeometry(1.75, 0.08, 90, 12), wireMat);
+        const orb1 = new THREE.Mesh(new THREE.SphereGeometry(0.25, 16, 16), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
+        orb1.position.set(1.8, 1.0, 0);
+        const orb2 = new THREE.Mesh(new THREE.SphereGeometry(0.25, 16, 16), new THREE.MeshStandardMaterial({ color: 0x38bdf8 }));
+        orb2.position.set(-1.8, -0.9, 0.4);
+        modelRoot.add(crystal, halo, orb1, orb2);
+      } else if (prof.id === 'cyber') {
+        // Koruyucu Kalkan Küresi
+        const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.95, 0), mainMat);
+        const shield = new THREE.Mesh(new THREE.IcosahedronGeometry(1.75, 1), wireMat);
+        const lockRing = new THREE.Mesh(new THREE.TorusGeometry(2.15, 0.06, 12, 48), darkMat);
+        lockRing.rotation.x = Math.PI / 4;
+        modelRoot.add(core, shield, lockRing);
+      }
+
+      // Mesleğe özel lokal ışık
+      const localLight = new THREE.PointLight(prof.hex, 1.4, 12);
+      localLight.position.set(0, 2, 2);
+      group.add(localLight);
+
+      tagGroup(group, index);
+      scene.add(group);
+      stationGroups.push(group);
+    }
+
+    professions.forEach((p, idx) => createProfessionModel(p, idx));
+
+    // --- UI VE ETKİLEŞİM YÖNETİMİ ---
+    const dock = document.getElementById('dock');
+    const infoPanel = document.getElementById('info-panel');
+    const overviewBanner = document.getElementById('overview-banner');
+    const tooltip = document.getElementById('hover-tooltip');
+
+    let selectedIndex = -1; // -1 = Genel Evren Görünümü
+    let hoveredIndex = -1;
+
+    // Alt dock butonlarını oluştur
+    professions.forEach((p, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'dock-item';
+      btn.textContent = p.name;
+      btn.addEventListener('click', () => selectProfession(idx));
+      dock.appendChild(btn);
+    });
+
+    function updateDock() {
+      const items = dock.querySelectorAll('.dock-item');
+      items.forEach((item, idx) => {
+        item.classList.toggle('active', idx === selectedIndex);
+      });
+    }
+
+    function selectProfession(index) {
+      selectedIndex = index;
+      const prof = professions[index];
+
+      document.documentElement.style.setProperty('--accent', prof.color);
+      document.getElementById('p-category').textContent = prof.category;
+      document.getElementById('p-title').textContent = prof.name;
+      document.getElementById('p-desc').textContent = prof.desc;
+      document.getElementById('p-fact').textContent = prof.fact;
+
+      const skillsWrap = document.getElementById('p-skills');
+      skillsWrap.innerHTML = '';
+      prof.skills.forEach((s) => {
+        const span = document.createElement('span');
+        span.className = 'skill-chip';
+        span.textContent = s;
+        skillsWrap.appendChild(span);
+      });
+
+      infoPanel.classList.add('active');
+      overviewBanner.classList.add('hidden');
+      updateDock();
+    }
+
+    function goOverview() {
+      selectedIndex = -1;
+      document.documentElement.style.setProperty('--accent', '#38bdf8');
+      infoPanel.classList.remove('active');
+      overviewBanner.classList.remove('hidden');
+      updateDock();
+    }
+
+    document.getElementById('overview-btn').addEventListener('click', goOverview);
+    document.getElementById('back-overview-btn').addEventListener('click', goOverview);
+    document.getElementById('prev-btn').addEventListener('click', () => {
+      const next = (selectedIndex - 1 + professions.length) % professions.length;
+      selectProfession(next);
+    });
+    document.getElementById('next-btn').addEventListener('click', () => {
+      const next = (selectedIndex + 1) % professions.length;
+      selectProfession(next);
+    });
+
+    // --- RAYCASTING (3D OBJELERE TIKLAMA & HOVER) ---
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let mouseNormX = 0;
+    let mouseNormY = 0;
+
+    window.addEventListener('pointermove', (e) => {
+      mouseNormX = (e.clientX / window.innerWidth - 0.5) * 2;
+      mouseNormY = (e.clientY / window.innerHeight - 0.5) * 2;
+
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(stationGroups, true);
+
+      if (hits.length > 0 && hits[0].object.userData.stationIndex !== undefined) {
+        hoveredIndex = hits[0].object.userData.stationIndex;
+        document.body.style.cursor = 'pointer';
+        tooltip.textContent = professions[hoveredIndex].name + ' (İncele)';
+        tooltip.style.left = e.clientX + 'px';
+        tooltip.style.top = e.clientY + 'px';
+        tooltip.style.opacity = '1';
+      } else {
+        hoveredIndex = -1;
+        document.body.style.cursor = 'default';
+        tooltip.style.opacity = '0';
+      }
+    });
+
+    canvas.addEventListener('click', (e) => {
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(stationGroups, true);
+      if (hits.length > 0 && hits[0].object.userData.stationIndex !== undefined) {
+        selectProfession(hits[0].object.userData.stationIndex);
+      }
+    });
+
+    // --- MİNİ KARİYER TESTİ ---
+    const quizQuestions = [
+      {
+        q: 'Boş zamanında seni en çok hangisi heyecanlandırır?',
+        options: [
+          { text: 'Mantık bulmacaları çözmek veya yeni bir uygulama kurcalamak', scores: { software: 2, cyber: 2 } },
+          { text: 'Bir şeyler çizmek, tasarlamak veya mekânları hayal etmek', scores: { designer: 2, architect: 2 } },
+          { text: 'Bilim belgeselleri izlemek, doğayı veya uzayı araştırmak', scores: { biotech: 2, space: 2 } }
+        ]
+      },
+      {
+        q: 'Bir projede hangi rolü üstlenmek istersin?',
+        options: [
+          { text: 'Sistemin güvenliğini ve kusursuz çalışmasını sağlayan kişi', scores: { cyber: 2, software: 1 } },
+          { text: 'İnsanların hayatını veya sağlığını doğrudan iyileştiren kişi', scores: { biotech: 2, architect: 1 } },
+          { text: 'Görsel dünyayı kuran veya yeni ufuklar keşfeden kişi', scores: { designer: 2, space: 2 } }
+        ]
+      },
+      {
+        q: 'Hangi çalışma ortamı sana daha yakın geliyor?',
+        options: [
+          { text: 'Laboratuvar, klinik veya gözlemevi gibi araştırma ortamları', scores: { biotech: 2, space: 2 } },
+          { text: 'Modern bir tasarım stüdyosu veya mimarlık ofisi', scores: { architect: 2, designer: 2 } },
+          { text: 'Teknoloji odaklı esnek bir yazılım/siber operasyon ekibi', scores: { software: 2, cyber: 2 } }
+        ]
+      }
+    ];
+
+    let quizStep = 0;
+    let quizScores = {};
+
+    const quizModal = document.getElementById('quiz-modal');
+    document.getElementById('quiz-btn').addEventListener('click', () => {
+      quizStep = 0;
+      quizScores = {};
+      renderQuizStep();
+      quizModal.classList.add('open');
+    });
+
+    document.getElementById('close-quiz').addEventListener('click', () => {
+      quizModal.classList.remove('open');
+    });
+
+    function renderQuizStep() {
+      const current = quizQuestions[quizStep];
+      document.getElementById('quiz-step').textContent = `SORU ${quizStep + 1} / ${quizQuestions.length}`;
+      document.getElementById('quiz-question').textContent = current.q;
+      const optBox = document.getElementById('quiz-options');
+      optBox.innerHTML = '';
+
+      current.options.forEach((opt) => {
+        const btn = document.createElement('button');
+        btn.className = 'quiz-opt';
+        btn.textContent = opt.text;
+        btn.addEventListener('click', () => {
+          Object.entries(opt.scores).forEach(([key, val]) => {
+            quizScores[key] = (quizScores[key] || 0) + val;
+          });
+          quizStep++;
+          if (quizStep < quizQuestions.length) {
+            renderQuizStep();
+          } else {
+            finishQuiz();
+          }
+        });
+        optBox.appendChild(btn);
+      });
+    }
+
+    function finishQuiz() {
+      let bestId = 'software';
+      let bestVal = -1;
+      Object.entries(quizScores).forEach(([k, v]) => {
+        if (v > bestVal) {
+          bestVal = v;
+          bestId = k;
+        }
+      });
+      const idx = professions.findIndex((p) => p.id === bestId);
+      quizModal.classList.remove('open');
+      if (idx !== -1) selectProfession(idx);
+    }
+
+    // --- KAMERA & ANİMASYON DÖNGÜSÜ ---
+    const currentCamPos = new THREE.Vector3(0, 7.5, 27);
+    const currentLookAt = new THREE.Vector3(0, 0, 0);
+    const targetCamPos = new THREE.Vector3();
+    const targetLookAt = new THREE.Vector3();
+
+    camera.position.copy(currentCamPos);
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+
+      // Merkez pusula ve yıldızlar
+      compassCore.rotation.y = t * 0.4;
+      compassCore.rotation.x = Math.sin(t * 0.5) * 0.2;
+      stars.rotation.y = t * 0.012;
+
+      // Meslek modellerini canlandır
+      stationGroups.forEach((group, idx) => {
+        const root = group.userData.modelRoot;
+        root.rotation.y = t * 0.45 + idx;
+        group.position.y = Math.sin(t * 1.1 + idx * 1.2) * 0.35;
+
+        const targetScale = idx === hoveredIndex || idx === selectedIndex ? 1.18 : 1.0;
+        root.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), 0.08);
+      });
+
+      // Hedef kamera pozisyonunu hesapla
+      if (selectedIndex === -1) {
+        // Genel Evren Görünümü
+        targetCamPos.set(mouseNormX * 3.5, 7.5 - mouseNormY * 1.8, 27);
+        targetLookAt.set(0, -0.5, 0);
+      } else {
+        // Seçilen mesleğe uçuş
+        const station = stationGroups[selectedIndex];
+        const a = station.userData.angle;
+        const outward = new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
+        const camLeft = new THREE.Vector3(-Math.sin(a), 0, Math.cos(a));
+
+        const isMobile = window.innerWidth < 860;
+        const sideOffset = isMobile ? 0 : 2.1;
+        const dist = isMobile ? 8.2 : 6.6;
+        const yOffset = isMobile ? -0.6 : 0.6;
+
+        targetLookAt
+          .copy(station.position)
+          .addScaledVector(camLeft, sideOffset);
+        targetLookAt.y = isMobile ? -0.8 : 0;
+
+        targetCamPos
+          .copy(station.position)
+          .addScaledVector(outward, dist)
+          .addScaledVector(camLeft, sideOffset + mouseNormX * 0.6);
+        targetCamPos.y += yOffset - mouseNormY * 0.5;
+      }
+
+      // Pürüzsüz kamera geçişi
+      currentCamPos.lerp(targetCamPos, 0.055);
+      currentLookAt.lerp(targetLookAt, 0.065);
+      camera.position.copy(currentCamPos);
+      camera.lookAt(currentLookAt);
+
+      renderer.render(scene, camera);
+    }
+
+    animate();
+  </script>
+</body>
+</html>

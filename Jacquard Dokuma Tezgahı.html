@@ -1,0 +1,1237 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Three.js - Jacquard Dokuma Tezgahı</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+    body {
+      overflow: hidden;
+      background: #141210;
+      color: #f4efe6;
+      user-select: none;
+    }
+    #canvas-container {
+      width: 100vw;
+      height: 100vh;
+      display: block;
+    }
+
+    /* Üst Başlık */
+    #header {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 10;
+      background: rgba(24, 20, 17, 0.82);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(212, 163, 115, 0.25);
+      border-radius: 12px;
+      padding: 12px 18px;
+      max-width: 340px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+    #header h1 {
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: #e9c46a;
+      letter-spacing: 0.4px;
+    }
+    #header p {
+      font-size: 0.78rem;
+      color: #cfc6b8;
+      margin-top: 4px;
+      line-height: 1.35;
+    }
+    #phase-badge {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      background: rgba(233, 196, 106, 0.16);
+      color: #f4d58d;
+      border: 1px solid rgba(233, 196, 106, 0.35);
+    }
+
+    /* Sağ Kontrol Paneli */
+    #panel {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 10;
+      width: 310px;
+      max-height: calc(100vh - 32px);
+      overflow-y: auto;
+      background: rgba(24, 20, 17, 0.86);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(212, 163, 115, 0.25);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.55);
+    }
+    #panel::-webkit-scrollbar {
+      width: 6px;
+    }
+    #panel::-webkit-scrollbar-thumb {
+      background: rgba(233, 196, 106, 0.3);
+      border-radius: 3px;
+    }
+
+    .section {
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .section:last-child {
+      margin-bottom: 0;
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+    .section-title {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #d4a373;
+      margin-bottom: 8px;
+      font-weight: 700;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+    }
+    button {
+      flex: 1;
+      padding: 8px 10px;
+      border: 1px solid rgba(233, 196, 106, 0.35);
+      background: rgba(233, 196, 106, 0.12);
+      color: #f4efe6;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.82rem;
+      font-weight: 600;
+      transition: all 0.18s ease;
+    }
+    button:hover {
+      background: rgba(233, 196, 106, 0.28);
+      border-color: #e9c46a;
+    }
+    button.primary {
+      background: #d4a373;
+      color: #1a1510;
+      border-color: #e9c46a;
+    }
+    button.primary:hover {
+      background: #e9c46a;
+    }
+    button.small {
+      padding: 6px 8px;
+      font-size: 0.75rem;
+    }
+
+    .control-group {
+      margin-top: 8px;
+    }
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: #ddd4c7;
+      margin-bottom: 4px;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: #e9c46a;
+      cursor: pointer;
+    }
+    select {
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: #231e19;
+      color: #f4efe6;
+      border: 1px solid rgba(212, 163, 115, 0.35);
+      font-size: 0.82rem;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .color-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .color-item {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(255, 255, 255, 0.04);
+      padding: 5px 8px;
+      border-radius: 8px;
+      font-size: 0.76rem;
+    }
+    .color-item input[type="color"] {
+      width: 26px;
+      height: 22px;
+      border: none;
+      background: none;
+      cursor: pointer;
+    }
+
+    /* Delikli Kart Önizleme ve Düzenleyici */
+    #card-preview-wrap {
+      background: #1c1814;
+      border: 1px solid rgba(212, 163, 115, 0.25);
+      border-radius: 8px;
+      padding: 8px;
+    }
+    #card-canvas {
+      width: 100%;
+      height: 140px;
+      display: block;
+      border-radius: 4px;
+      cursor: crosshair;
+      image-rendering: pixelated;
+    }
+    .hint {
+      font-size: 0.7rem;
+      color: #a89f91;
+      margin-top: 5px;
+      line-height: 1.3;
+    }
+
+    .cam-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    #stats {
+      font-size: 0.75rem;
+      color: #cfc6b8;
+      display: flex;
+      justify-content: space-between;
+      margin-top: 6px;
+    }
+  </style>
+
+  <!-- Three.js Import Map -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.162.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.162.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <div id="header">
+    <h1>Jacquard Dokuma Tezgahı</h1>
+    <p>Delikli kartlar üstteki silindir üzerinden geçerken kancalar her çözgü ipliğini bağımsız kaldırır; mekik atkıyı geçirir ve tarak kumaşı sıkıştırır.</p>
+    <div id="phase-badge">Aşama: Kart Okuma & Ağızlık</div>
+  </div>
+
+  <div id="panel">
+    <div class="section">
+      <div class="section-title">Tezgah Kontrolü</div>
+      <div class="btn-row">
+        <button id="btn-play" class="primary">Duraklat</button>
+        <button id="btn-step">Tek Adım</button>
+        <button id="btn-reset">Sıfırla</button>
+      </div>
+      <div class="control-group">
+        <div class="control-label">
+          <span>Dokuma Hızı</span>
+          <span id="speed-val">1.0x</span>
+        </div>
+        <input id="speed-slider" type="range" min="0.2" max="3.0" step="0.1" value="1.0" />
+      </div>
+      <div id="stats">
+        <span>Dokunan Atkı: <strong id="pick-count">0</strong></span>
+        <span>Aktif Kart: <strong id="card-index">1 / 24</strong></span>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Jacquard Deseni & İplikler</div>
+      <select id="pattern-select">
+        <option value="diamond">Klasik Baklava & Çerçeve</option>
+        <option value="flower">Osmanlı Madalyon / Çiçek</option>
+        <option value="twill">Diyagonal Balıksırtı (Twill)</option>
+        <option value="heart">Kalp Motifi</option>
+        <option value="checker">Dama Tahtası</option>
+      </select>
+      <div class="color-row">
+        <label class="color-item">
+          <span>Çözgü</span>
+          <input type="color" id="warp-color" value="#1d3557" />
+        </label>
+        <label class="color-item">
+          <span>Atkı</span>
+          <input type="color" id="weft-color" value="#e9c46a" />
+        </label>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Delikli Kart Matrisi (Canlı)</div>
+      <div id="card-preview-wrap">
+        <canvas id="card-canvas" width="256" height="192"></canvas>
+        <div class="hint">
+          Turuncu çizgi şu an okunan kartı gösterir. Karttaki hücrelere tıklayarak kendi delikli kart deseninizi çizebilirsiniz! (Delik = Çözgü Yukarı)
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Kamera Açıları</div>
+      <div class="cam-grid">
+        <button class="small" data-cam="overview">Genel Görünüm</button>
+        <button class="small" data-cam="jacquard">Delikli Kartlar</button>
+        <button class="small" data-cam="shed">Mekik & Ağızlık</button>
+        <button class="small" data-cam="cloth">Dokunan Kumaş</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // =========================================================================
+    // 1. TEMEL PARAMETRELER VE DESEN VERİLERİ
+    // =========================================================================
+    const NUM_WARPS = 32; // Çözgü ipliği sayısı
+    const NUM_CARDS = 24; // Döngüdeki delikli kart (satır) sayısı
+    const CLOTH_WIDTH = 1.68;
+    const WARP_SPACING = CLOTH_WIDTH / (NUM_WARPS - 1);
+
+    // Önemli Z ve Y koordinatları
+    const Y_WARP_PLANE = 1.15;
+    const Z_WARP_BEAM = -2.05;
+    const Z_HEDDLE = -0.32;
+    const Z_FELL = 0.62;       // Dokumanın oluştuğu sınır çizgisi
+    const Z_BREAST = 1.48;     // Ön göğüs direği
+    const Z_CLOTH_BEAM = 1.38;
+    const Y_CLOTH_BEAM = 0.62;
+
+    let warpColorHex = '#1d3557';
+    let weftColorHex = '#e9c46a';
+
+    // Desen matrisi: pattern[cardRow][warpCol] = 1 (delik var -> çözgü yukarı) veya 0 (delik yok -> çözgü aşağı)
+    let pattern = Array.from({ length: NUM_CARDS }, () => Array(NUM_WARPS).fill(0));
+
+    function generatePattern(type) {
+      for (let r = 0; r < NUM_CARDS; r++) {
+        for (let c = 0; c < NUM_WARPS; c++) {
+          let val = 0;
+          if (type === 'diamond') {
+            const dr = Math.abs(r - (NUM_CARDS - 1) / 2);
+            const dc = Math.abs((c % 16) - 7.5);
+            const dist = dr * 0.75 + dc;
+            val = (dist < 6.5 && dist > 3.2) || dist < 1.8 ? 1 : 0;
+            if (r === 0 || r === NUM_CARDS - 1) val = (c % 2);
+          } else if (type === 'flower') {
+            const cy = (r - 11.5) / 10;
+            const cx = ((c % 16) - 7.5) / 7.5;
+            const rad = Math.hypot(cx, cy);
+            const ang = Math.atan2(cy, cx);
+            const petal = 0.55 + 0.25 * Math.cos(ang * 6);
+            val = rad < petal && rad > 0.22 ? 1 : 0;
+            if (rad < 0.18) val = 1;
+            if (rad > 0.88) val = (r + c) % 2;
+          } else if (type === 'twill') {
+            const zig = r < NUM_CARDS / 2 ? r : NUM_CARDS - 1 - r;
+            val = ((c + zig) % 6) < 3 ? 1 : 0;
+          } else if (type === 'heart') {
+            const x = ((c % 16) - 7.5) / 6.2;
+            const y = -(r - 12.5) / 7.5;
+            const eq = Math.pow(x * x + y * y - 1, 3) - x * x * y * y * y;
+            val = eq <= 0 ? 1 : 0;
+          } else if (type === 'checker') {
+            val = (Math.floor(r / 3) + Math.floor(c / 4)) % 2;
+          }
+          pattern[r][c] = val;
+        }
+      }
+    }
+    generatePattern('diamond');
+
+    // =========================================================================
+    // 2. THREE.JS SAHNE, KAMERA VE IŞIK KURULUMU
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#181411');
+    scene.fog = new THREE.Fog('#181411', 7, 18);
+
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 50);
+    camera.position.set(3.4, 2.75, 3.6);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.target.set(0, 1.55, 0);
+    controls.maxPolarAngle = Math.PI * 0.49;
+    controls.minDistance = 1.2;
+    controls.maxDistance = 10;
+
+    // Işıklar
+    const hemiLight = new THREE.HemisphereLight('#ffe9cc', '#2a2018', 0.65);
+    scene.add(hemiLight);
+
+    const mainLight = new THREE.DirectionalLight('#fff2dd', 2.2);
+    mainLight.position.set(4.5, 6.5, 4.0);
+    mainLight.castShadow = true;
+    mainLight.shadow.mapSize.set(2048, 2048);
+    mainLight.shadow.camera.near = 1;
+    mainLight.shadow.camera.far = 16;
+    mainLight.shadow.camera.left = -3.5;
+    mainLight.shadow.camera.right = 3.5;
+    mainLight.shadow.camera.top = 4.5;
+    mainLight.shadow.camera.bottom = -1.5;
+    mainLight.shadow.bias = -0.0005;
+    scene.add(mainLight);
+
+    const fillLight = new THREE.DirectionalLight('#9ec5ff', 0.55);
+    fillLight.position.set(-4, 3, -3);
+    scene.add(fillLight);
+
+    const warmAccent = new THREE.PointLight('#ffaa44', 1.2, 5);
+    warmAccent.position.set(0, 2.2, 1.2);
+    scene.add(warmAccent);
+
+    // =========================================================================
+    // 3. ORTAK MATERYALLER
+    // =========================================================================
+    const woodMat = new THREE.MeshStandardMaterial({
+      color: '#6e472b',
+      roughness: 0.68,
+      metalness: 0.05
+    });
+    const darkWoodMat = new THREE.MeshStandardMaterial({
+      color: '#462c1a',
+      roughness: 0.72,
+      metalness: 0.05
+    });
+    const ironMat = new THREE.MeshStandardMaterial({
+      color: '#3a3f45',
+      roughness: 0.42,
+      metalness: 0.78
+    });
+    const brassMat = new THREE.MeshStandardMaterial({
+      color: '#c99b42',
+      roughness: 0.3,
+      metalness: 0.85
+    });
+    const warpMat = new THREE.MeshStandardMaterial({
+      color: warpColorHex,
+      roughness: 0.75
+    });
+    const weftMat = new THREE.MeshStandardMaterial({
+      color: weftColorHex,
+      roughness: 0.75
+    });
+    const harnessMat = new THREE.MeshBasicMaterial({
+      color: '#d8ceb8',
+      transparent: true,
+      opacity: 0.72
+    });
+
+    // Atölye Zemini
+    const floorGeo = new THREE.PlaneGeometry(24, 24);
+    const floorMat = new THREE.MeshStandardMaterial({
+      color: '#211b16',
+      roughness: 0.9,
+      metalness: 0.05
+    });
+    const floor = new THREE.Mesh(floorGeo, floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    const gridHelper = new THREE.GridHelper(14, 28, '#3d3126', '#2a221b');
+    gridHelper.position.y = 0.002;
+    scene.add(gridHelper);
+
+    // =========================================================================
+    // 4. TEZGAH AHŞAP İSKELETİ VE JACQUARD KULESİ
+    // =========================================================================
+    const loomGroup = new THREE.Group();
+    scene.add(loomGroup);
+
+    function addBox(w, h, d, x, y, z, mat = woodMat, parent = loomGroup) {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      mesh.position.set(x, y, z);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      parent.add(mesh);
+      return mesh;
+    }
+
+    // 4 Ana dikey köşe direği + 2 orta destek direği
+    const postX = 1.18;
+    addBox(0.11, 2.35, 0.11, -postX, 1.175, -2.1);
+    addBox(0.11, 2.35, 0.11,  postX, 1.175, -2.1);
+    addBox(0.11, 2.35, 0.11, -postX, 1.175,  1.52);
+    addBox(0.11, 2.35, 0.11,  postX, 1.175,  1.52);
+    // Jacquard kulesi yan dikmeleri
+    addBox(0.10, 1.35, 0.12, -0.96, 2.95, -0.32, darkWoodMat);
+    addBox(0.10, 1.35, 0.12,  0.96, 2.95, -0.32, darkWoodMat);
+    addBox(2.04, 0.10, 0.18,  0,    3.58, -0.32, darkWoodMat); // Üst başlık kirişi
+
+    // Alt ve üst yan kirişler
+    addBox(0.10, 0.12, 3.74, -postX, 0.22, -0.29);
+    addBox(0.10, 0.12, 3.74,  postX, 0.22, -0.29);
+    addBox(0.10, 0.12, 3.74, -postX, 2.30, -0.29);
+    addBox(0.10, 0.12, 3.74,  postX, 2.30, -0.29);
+
+    // Ön/arka çapraz bağlantı kirişleri
+    addBox(2.46, 0.10, 0.10, 0, 0.22, -2.1);
+    addBox(2.46, 0.10, 0.10, 0, 0.22,  1.52);
+    addBox(2.46, 0.12, 0.12, 0, 2.30, -0.32); // Kule taban kirişi
+    addBox(2.46, 0.08, 0.12, 0, 1.10,  Z_BREAST); // Ön göğüs direği (Breast Beam)
+    addBox(2.46, 0.08, 0.12, 0, 1.10, -2.02); // Arka dayama direği
+
+    // Pedallar (alt kısımda animasyonlu)
+    const pedals = [];
+    for (let i = 0; i < 4; i++) {
+      const p = addBox(0.11, 0.04, 0.95, -0.36 + i * 0.24, 0.14, 0.55, darkWoodMat);
+      pedals.push(p);
+    }
+
+    // Arka Çözgü Leventi (Warp Beam)
+    const warpBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 2.1, 24), darkWoodMat);
+    warpBeam.rotation.z = Math.PI / 2;
+    warpBeam.position.set(0, 0.92, Z_WARP_BEAM);
+    warpBeam.castShadow = true;
+    loomGroup.add(warpBeam);
+
+    // Çözgü leventi üzerine sarılı iplik katmanı
+    const warpRoll = new THREE.Mesh(new THREE.CylinderGeometry(0.205, 0.205, 1.72, 24), warpMat);
+    warpRoll.rotation.z = Math.PI / 2;
+    warpRoll.position.set(0, 0.92, Z_WARP_BEAM);
+    loomGroup.add(warpRoll);
+
+    // Ön Kumaş Leventi (Cloth Beam)
+    const clothBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 2.1, 24), darkWoodMat);
+    clothBeam.rotation.z = Math.PI / 2;
+    clothBeam.position.set(0, Y_CLOTH_BEAM, Z_CLOTH_BEAM);
+    clothBeam.castShadow = true;
+    loomGroup.add(clothBeam);
+
+    // Yan dişli çark (cloth beam ratchet)
+    const ratchet = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.20, 0.04, 16), brassMat);
+    ratchet.rotation.z = Math.PI / 2;
+    ratchet.position.set(1.08, Y_CLOTH_BEAM, Z_CLOTH_BEAM);
+    loomGroup.add(ratchet);
+
+    // =========================================================================
+    // 5. JACQUARD MEKANİZMASI: SİLİNDİR, KANCALAR VE DELİKLİ KART ZİNCİRİ
+    // =========================================================================
+    const jacquardGroup = new THREE.Group();
+    jacquardGroup.position.set(0, 3.05, -0.32);
+    loomGroup.add(jacquardGroup);
+
+    // Dökme demir Jacquard gövde yanakları
+    addBox(0.08, 0.65, 0.48, -0.88, 0, 0, ironMat, jacquardGroup);
+    addBox(0.08, 0.65, 0.48,  0.88, 0, 0, ironMat, jacquardGroup);
+    addBox(1.82, 0.07, 0.42,  0, 0.30, 0, ironMat, jacquardGroup);
+
+    // Kancaları taşıyan hareketli kaldırma çerçevesi (Griffe / Knife box)
+    const griffeBar = addBox(1.68, 0.05, 0.16, 0, 0.08, 0, brassMat, jacquardGroup);
+
+    // Her çözgü için dikey kanca (hook)
+    const hooks = [];
+    for (let i = 0; i < NUM_WARPS; i++) {
+      const x = -CLOTH_WIDTH / 2 + i * WARP_SPACING;
+      const hook = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.34, 6), brassMat);
+      hook.position.set(x, -0.05, 0);
+      jacquardGroup.add(hook);
+      hooks.push(hook);
+    }
+
+    // Comber board (delikli kılavuz tahtası)
+    addBox(1.80, 0.03, 0.22, 0, 2.15, Z_HEDDLE, darkWoodMat);
+
+    // Delikli Kart Prizması (4 yüzlü kare silindir, ön tarafta)
+    const cardPrismPivot = new THREE.Group();
+    cardPrismPivot.position.set(0, 3.12, 0.18);
+    loomGroup.add(cardPrismPivot);
+
+    const cardPrism = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.16, 0.16), darkWoodMat);
+    cardPrism.castShadow = true;
+    cardPrismPivot.add(cardPrism);
+
+    // Prizma mili
+    const prismShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.98, 12), ironMat);
+    prismShaft.rotation.z = Math.PI / 2;
+    cardPrismPivot.add(prismShaft);
+
+    // Delikli kart şeritleri (prizmadan aşağı sarkan 8 görünür kart)
+    const CARD_WIDTH = 1.60;
+    const CARD_HEIGHT = 0.15;
+    const visibleCardsGroup = new THREE.Group();
+    loomGroup.add(visibleCardsGroup);
+
+    function createCardTexture(rowIdx) {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 32;
+      const ctx = c.getContext('2d');
+      // Karton rengi
+      ctx.fillStyle = '#c8a97e';
+      ctx.fillRect(0, 0, c.width, c.height);
+      // Kenar şeridi
+      ctx.strokeStyle = '#8b6d43';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(1, 1, c.width - 2, c.height - 2);
+      // Delikler
+      const row = pattern[rowIdx % NUM_CARDS];
+      for (let i = 0; i < NUM_WARPS; i++) {
+        const px = 12 + (i / (NUM_WARPS - 1)) * (c.width - 24);
+        if (row[i] === 1) {
+          ctx.fillStyle = '#181411';
+          ctx.beginPath();
+          ctx.arc(px, 16, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.fillStyle = 'rgba(139, 109, 67, 0.35)';
+          ctx.beginPath();
+          ctx.arc(px, 16, 1.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    const cardMeshes = [];
+    const cardSlots = 9;
+    for (let s = 0; s < cardSlots; s++) {
+      const mat = new THREE.MeshStandardMaterial({
+        map: createCardTexture(s),
+        roughness: 0.85,
+        side: THREE.DoubleSide
+      });
+      const cardMesh = new THREE.Mesh(new THREE.BoxGeometry(CARD_WIDTH, CARD_HEIGHT, 0.008), mat);
+      cardMesh.castShadow = true;
+      visibleCardsGroup.add(cardMesh);
+      cardMeshes.push(cardMesh);
+    }
+
+    function refreshAllCardTextures(activeCard) {
+      for (let s = 0; s < cardSlots; s++) {
+        const rowIdx = (activeCard + s) % NUM_CARDS;
+        const oldMap = cardMeshes[s].material.map;
+        cardMeshes[s].material.map = createCardTexture(rowIdx);
+        if (oldMap) oldMap.dispose();
+        cardMeshes[s].material.needsUpdate = true;
+      }
+    }
+
+    // =========================================================================
+    // 6. ÇÖZGÜ İPLİKLERİ, GÜCÜ TELLERİ VE HARNESS İPLERİ
+    // =========================================================================
+    const warpGeo1 = new THREE.CylinderGeometry(0.0045, 0.0045, 1, 6);
+    warpGeo1.rotateX(Math.PI / 2); // Z ekseni boyunca uzansın
+    const heddleWireGeo = new THREE.CylinderGeometry(0.0025, 0.0025, 0.42, 5);
+    const heddleEyeGeo = new THREE.TorusGeometry(0.009, 0.0025, 6, 10);
+
+    const warps = [];
+    // Harness ipleri (BufferGeometry LineSegments ile tek draw call)
+    const harnessPositions = new Float32Array(NUM_WARPS * 2 * 3);
+    const harnessGeo = new THREE.BufferGeometry();
+    harnessGeo.setAttribute('position', new THREE.BufferAttribute(harnessPositions, 3));
+    const harnessLines = new THREE.LineSegments(harnessGeo, harnessMat);
+    scene.add(harnessLines);
+
+    for (let i = 0; i < NUM_WARPS; i++) {
+      const x = -CLOTH_WIDTH / 2 + i * WARP_SPACING;
+
+      // Arka segment (Warp Beam -> Heddle)
+      const backSeg = new THREE.Mesh(warpGeo1, warpMat);
+      scene.add(backSeg);
+
+      // Ön segment (Heddle -> Fell Line)
+      const frontSeg = new THREE.Mesh(warpGeo1, warpMat);
+      scene.add(frontSeg);
+
+      // Dikey gücü teli ve gözü
+      const heddleWire = new THREE.Mesh(heddleWireGeo, ironMat);
+      heddleWire.position.set(x, Y_WARP_PLANE, Z_HEDDLE);
+      scene.add(heddleWire);
+
+      const heddleEye = new THREE.Mesh(heddleEyeGeo, brassMat);
+      heddleEye.rotation.y = Math.PI / 2;
+      heddleEye.position.set(x, Y_WARP_PLANE, Z_HEDDLE);
+      scene.add(heddleEye);
+
+      warps.push({
+        x,
+        currentY: Y_WARP_PLANE,
+        targetY: Y_WARP_PLANE,
+        backSeg,
+        frontSeg,
+        heddleWire,
+        heddleEye
+      });
+    }
+
+    function updateWarpSegments() {
+      const pArr = harnessGeo.attributes.position.array;
+      for (let i = 0; i < NUM_WARPS; i++) {
+        const w = warps[i];
+        const x = w.x;
+        const y = w.currentY;
+
+        // Arka segment: (x, 1.12, Z_WARP_BEAM) -> (x, y, Z_HEDDLE)
+        const p1 = new THREE.Vector3(x, 1.13, Z_WARP_BEAM + 0.05);
+        const p2 = new THREE.Vector3(x, y, Z_HEDDLE);
+        const p3 = new THREE.Vector3(x, Y_WARP_PLANE, Z_FELL);
+
+        w.backSeg.position.copy(p1).lerp(p2, 0.5);
+        w.backSeg.scale.set(1, 1, p1.distanceTo(p2));
+        w.backSeg.lookAt(p2);
+
+        w.frontSeg.position.copy(p2).lerp(p3, 0.5);
+        w.frontSeg.scale.set(1, 1, p2.distanceTo(p3));
+        w.frontSeg.lookAt(p3);
+
+        w.heddleWire.position.y = y;
+        w.heddleEye.position.y = y;
+
+        // Harness ipi: Gücü tepesinden (y + 0.21) üst kancaya (y_hook, z=-0.32)
+        const idx = i * 6;
+        pArr[idx]     = x;
+        pArr[idx + 1] = y + 0.21;
+        pArr[idx + 2] = Z_HEDDLE;
+        pArr[idx + 3] = x;
+        pArr[idx + 4] = 2.86 + (y - Y_WARP_PLANE) * 0.9;
+        pArr[idx + 5] = -0.32;
+      }
+      harnessGeo.attributes.position.needsUpdate = true;
+    }
+
+    // =========================================================================
+    // 7. TARAK (BEATER / REED) VE MEKİK (SHUTTLE)
+    // =========================================================================
+    const beaterPivot = new THREE.Group();
+    beaterPivot.position.set(0, 0.24, 0.22); // Alt salınım menteşesi
+    loomGroup.add(beaterPivot);
+
+    // İki dikey kol
+    addBox(0.07, 1.15, 0.08, -1.04, 0.57, 0, woodMat, beaterPivot);
+    addBox(0.07, 1.15, 0.08,  1.04, 0.57, 0, woodMat, beaterPivot);
+    // Mekik yolu rafı (Shuttle race)
+    addBox(2.58, 0.05, 0.16, 0, 0.87, 0.04, darkWoodMat, beaterPivot);
+    // Tarak üst çıtası
+    addBox(2.14, 0.06, 0.06, 0, 1.16, 0, woodMat, beaterPivot);
+
+    // İnce metal tarak dişleri (Reed)
+    const reedToothGeo = new THREE.BoxGeometry(0.004, 0.26, 0.015);
+    for (let i = 0; i <= NUM_WARPS * 2; i++) {
+      const rx = -0.88 + (i / (NUM_WARPS * 2)) * 1.76;
+      const tooth = new THREE.Mesh(reedToothGeo, ironMat);
+      tooth.position.set(rx, 1.01, 0);
+      beaterPivot.add(tooth);
+    }
+
+    // Mekik (Shuttle)
+    const shuttleGroup = new THREE.Group();
+    shuttleGroup.position.set(-1.12, Y_WARP_PLANE - 0.015, 0.22);
+    scene.add(shuttleGroup);
+
+    const shuttleBody = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.025, 0.025, 0.26, 12),
+      new THREE.MeshStandardMaterial({ color: '#9c5221', roughness: 0.4 })
+    );
+    shuttleBody.rotation.z = Math.PI / 2;
+    shuttleBody.scale.set(1, 1, 1.45);
+    shuttleBody.castShadow = true;
+    shuttleGroup.add(shuttleBody);
+
+    // Mekik içindeki masura (Bobbin)
+    const bobbin = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.11, 10), weftMat);
+    bobbin.rotation.z = Math.PI / 2;
+    bobbin.position.y = 0.012;
+    shuttleGroup.add(bobbin);
+
+    // Mekikten kumaş kenarına giden canlı atkı ipliği
+    const activeWeftGeo = new THREE.BufferGeometry();
+    const activeWeftArr = new Float32Array(6);
+    activeWeftGeo.setAttribute('position', new THREE.BufferAttribute(activeWeftArr, 3));
+    const activeWeftMat = new THREE.LineBasicMaterial({ color: weftColorHex });
+    const activeWeftLine = new THREE.Line(activeWeftGeo, activeWeftMat);
+    scene.add(activeWeftLine);
+
+    // =========================================================================
+    // 8. DOKUNAN KUMAŞ (DİNAMİK CANVAS TEXTURE + BUMP DOKUSU)
+    // =========================================================================
+    const CLOTH_TEX_W = 512;
+    const CLOTH_TEX_H = 512;
+    const clothCanvas = document.createElement('canvas');
+    clothCanvas.width = CLOTH_TEX_W;
+    clothCanvas.height = CLOTH_TEX_H;
+    const clothCtx = clothCanvas.getContext('2d');
+
+    const clothTexture = new THREE.CanvasTexture(clothCanvas);
+    clothTexture.wrapS = THREE.ClampToEdgeWrapping;
+    clothTexture.wrapT = THREE.RepeatWrapping;
+    clothTexture.anisotropy = 8;
+
+    // Geçmiş dokuma satırlarını tutan tampon (en üstte en yeni dokunan satır)
+    const MAX_VISIBLE_ROWS = 48;
+    const wovenHistory = [];
+    // Başlangıçta kumaşı biraz dokunmuş gösterelim (ilk 18 satır)
+    for (let i = 0; i < 18; i++) {
+      wovenHistory.unshift([...pattern[(NUM_CARDS - 1 - (i % NUM_CARDS))]]);
+    }
+
+    function redrawClothTexture() {
+      const ctx = clothCtx;
+      ctx.fillStyle = '#181411';
+      ctx.fillRect(0, 0, CLOTH_TEX_W, CLOTH_TEX_H);
+
+      const cellW = CLOTH_TEX_W / NUM_WARPS;
+      const cellH = CLOTH_TEX_H / MAX_VISIBLE_ROWS;
+
+      for (let r = 0; r < MAX_VISIBLE_ROWS; r++) {
+        const rowData = wovenHistory[r];
+        const y = r * cellH;
+        if (!rowData) {
+          // Henüz dokunmamış bölge arka planı
+          ctx.fillStyle = '#241e19';
+          ctx.fillRect(0, y, CLOTH_TEX_W, cellH);
+          continue;
+        }
+
+        // Arka atkı zemini
+        ctx.fillStyle = weftColorHex;
+        ctx.fillRect(0, y + 1, CLOTH_TEX_W, cellH - 1.5);
+
+        // Çözgü ve atkı kesişim gölgelendirmesi (gerçek dokuma hissi)
+        for (let c = 0; c < NUM_WARPS; c++) {
+          const x = c * cellW;
+          if (rowData[c] === 1) {
+            // Çözgü üstte
+            ctx.fillStyle = warpColorHex;
+            ctx.fillRect(x + 1, y, cellW - 2, cellH);
+            // İplik parlama/gölge efekti
+            ctx.fillStyle = 'rgba(255,255,255,0.12)';
+            ctx.fillRect(x + cellW * 0.35, y, cellW * 0.25, cellH);
+          } else {
+            // Atkı üstte (küçük yatay iplik vurgusu)
+            ctx.fillStyle = 'rgba(255,255,255,0.14)';
+            ctx.fillRect(x, y + cellH * 0.35, cellW, cellH * 0.22);
+            ctx.fillStyle = 'rgba(0,0,0,0.22)';
+            ctx.fillRect(x, y + cellH - 2, cellW, 2);
+          }
+        }
+      }
+      clothTexture.needsUpdate = true;
+    }
+    redrawClothTexture();
+
+    const clothMat = new THREE.MeshStandardMaterial({
+      map: clothTexture,
+      roughness: 0.85,
+      metalness: 0.02,
+      side: THREE.DoubleSide
+    });
+
+    // Kumaş geometrisi (Fell line -> Göğüs direği -> Aşağı kumaş leventine bükülür)
+    const clothGeo = new THREE.PlaneGeometry(CLOTH_WIDTH, 1.38, 1, 24);
+    const posAttr = clothGeo.attributes.position;
+    for (let i = 0; i < posAttr.count; i++) {
+      const lx = posAttr.getX(i);
+      const ly = posAttr.getY(i); // +0.69 (fell) ile -0.69 (cloth beam) arası
+      const t = (0.69 - ly) / 1.38; // 0 (fell) -> 1 (alt levent)
+
+      let wz, wy;
+      if (t <= 0.63) {
+        // Yatay masa kısmı: Z_FELL -> Z_BREAST
+        const u = t / 0.63;
+        wz = THREE.MathUtils.lerp(Z_FELL, Z_BREAST, u);
+        wy = Y_WARP_PLANE;
+      } else {
+        // Göğüs direğinden aşağı levente kıvrım
+        const u = (t - 0.63) / 0.37;
+        wz = THREE.MathUtils.lerp(Z_BREAST, Z_CLOTH_BEAM, u);
+        wy = THREE.MathUtils.lerp(Y_WARP_PLANE, Y_CLOTH_BEAM + 0.14, u);
+      }
+      posAttr.setXYZ(i, lx, wy, wz);
+    }
+    clothGeo.computeVertexNormals();
+
+    const clothMesh = new THREE.Mesh(clothGeo, clothMat);
+    clothMesh.castShadow = true;
+    clothMesh.receiveShadow = true;
+    scene.add(clothMesh);
+
+    // Kumaş leventine sarılı rulo
+    const clothRoll = new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.165, CLOTH_WIDTH, 24), clothMat);
+    clothRoll.rotation.z = Math.PI / 2;
+    clothRoll.position.set(0, Y_CLOTH_BEAM, Z_CLOTH_BEAM);
+    scene.add(clothRoll);
+
+    // =========================================================================
+    // 9. SİMÜLASYON DURUMU VE ANİMASYON DÖNGÜSÜ
+    // =========================================================================
+    let isPlaying = true;
+    let speed = 1.0;
+    let cyclePhase = 0; // 0.0 -> 1.0 (bir atkı dokuma döngüsü)
+    let currentCardIdx = 0;
+    let pickCount = 18;
+    let shuttleDir = 1; // 1: soldan sağa, -1: sağdan sola
+    let rowCommittedInCycle = false;
+    let stepPauseAtEnd = false;
+
+    const phaseBadge = document.getElementById('phase-badge');
+    const pickCountEl = document.getElementById('pick-count');
+    const cardIndexEl = document.getElementById('card-index');
+    pickCountEl.textContent = pickCount;
+
+    // Delikli kart 2D önizleme canvas'ı
+    const cardCanvas = document.getElementById('card-canvas');
+    const cardCtx = cardCanvas.getContext('2d');
+
+    function drawCardPreview() {
+      const w = cardCanvas.width;
+      const h = cardCanvas.height;
+      const cw = w / NUM_WARPS;
+      const ch = h / NUM_CARDS;
+
+      cardCtx.fillStyle = '#181411';
+      cardCtx.fillRect(0, 0, w, h);
+
+      for (let r = 0; r < NUM_CARDS; r++) {
+        for (let c = 0; c < NUM_WARPS; c++) {
+          const isHole = pattern[r][c] === 1;
+          cardCtx.fillStyle = isHole ? warpColorHex : weftColorHex;
+          cardCtx.fillRect(c * cw + 0.5, r * ch + 0.5, cw - 1, ch - 1);
+          if (isHole) {
+            cardCtx.fillStyle = 'rgba(0,0,0,0.35)';
+            cardCtx.beginPath();
+            cardCtx.arc(c * cw + cw / 2, r * ch + ch / 2, Math.min(cw, ch) * 0.22, 0, Math.PI * 2);
+            cardCtx.fill();
+          }
+        }
+      }
+
+      // Aktif okunan kart satırı vurgusu
+      cardCtx.strokeStyle = '#ff6b35';
+      cardCtx.lineWidth = 2;
+      cardCtx.strokeRect(1, currentCardIdx * ch + 0.5, w - 2, ch - 1);
+    }
+    drawCardPreview();
+
+    function smoothstep(edge0, edge1, x) {
+      const t = THREE.MathUtils.clamp((x - edge0) / (edge1 - edge0), 0, 1);
+      return t * t * (3 - 2 * t);
+    }
+
+    function updateSimulation(dt) {
+      if (isPlaying || stepPauseAtEnd) {
+        cyclePhase += dt * 0.68 * speed;
+      }
+
+      if (cyclePhase >= 1.0) {
+        cyclePhase -= 1.0;
+        currentCardIdx = (currentCardIdx + 1) % NUM_CARDS;
+        shuttleDir *= -1;
+        rowCommittedInCycle = false;
+        refreshAllCardTextures(currentCardIdx);
+        drawCardPreview();
+        cardIndexEl.textContent = `${currentCardIdx + 1} / ${NUM_CARDS}`;
+
+        if (stepPauseAtEnd) {
+          stepPauseAtEnd = false;
+          isPlaying = false;
+          cyclePhase = 0.01;
+          document.getElementById('btn-play').textContent = 'Başlat';
+        }
+      }
+
+      const row = pattern[currentCardIdx];
+
+      // --- Aşama belirleme ---
+      // 0.00 - 0.25: Kart prizması döner, kancalar yükselir, ağızlık (shed) açılır
+      // 0.25 - 0.58: Mekik ağızlıktan karşıya uçar
+      // 0.58 - 0.80: Tarak (Beater) öne vurur ve atkıyı sıkıştırır (kumaş 1 satır ilerler)
+      // 0.80 - 1.00: Ağızlık kapanır, bir sonraki karta hazırlanılır
+
+      let shedFactor = 0;
+      let beaterAngle = -0.14; // Geri pozisyon (tarak geri çekilmiş)
+      let shuttleX = shuttleDir === 1 ? -1.10 : 1.10;
+      let prismRot = 0;
+
+      if (cyclePhase < 0.25) {
+        phaseBadge.textContent = 'Aşama 1: Kart Okuma & Ağızlık Açılışı';
+        const t = smoothstep(0.0, 0.22, cyclePhase);
+        shedFactor = t;
+        prismRot = (1 - smoothstep(0.0, 0.16, cyclePhase)) * (-Math.PI / 2);
+      } else if (cyclePhase < 0.58) {
+        phaseBadge.textContent = 'Aşama 2: Mekik Geçişi (Atkı Atımı)';
+        shedFactor = 1.0;
+        const t = smoothstep(0.26, 0.56, cyclePhase);
+        shuttleX = shuttleDir === 1
+          ? THREE.MathUtils.lerp(-1.10, 1.10, t)
+          : THREE.MathUtils.lerp(1.10, -1.10, t);
+      } else if (cyclePhase < 0.80) {
+        phaseBadge.textContent = 'Aşama 3: Tarak Vuruşu (Sıkıştırma)';
+        shuttleX = shuttleDir === 1 ? 1.10 : -1.10;
+        // Ağızlık yavaşça kapanırken tarak öne vurur
+        shedFactor = 1.0 - smoothstep(0.58, 0.78, cyclePhase) * 0.7;
+
+        const bIn = smoothstep(0.58, 0.69, cyclePhase);
+        const bOut = smoothstep(0.69, 0.80, cyclePhase);
+        const strike = bIn * (1 - bOut); // 0 -> 1 -> 0
+        beaterAngle = THREE.MathUtils.lerp(-0.14, 0.42, strike);
+
+        // Tam vuruş anında yeni dokuma satırını kumaşa işle
+        if (cyclePhase >= 0.69 && !rowCommittedInCycle) {
+          rowCommittedInCycle = true;
+          wovenHistory.unshift([...row]);
+          if (wovenHistory.length > MAX_VISIBLE_ROWS) wovenHistory.pop();
+          redrawClothTexture();
+
+          pickCount++;
+          pickCountEl.textContent = pickCount;
+
+          // Leventleri milimetrik döndür
+          warpBeam.rotation.x -= 0.04;
+          warpRoll.rotation.x -= 0.04;
+          clothBeam.rotation.x += 0.04;
+          clothRoll.rotation.x += 0.04;
+          ratchet.rotation.x += 0.04;
+        }
+      } else {
+        phaseBadge.textContent = 'Aşama 4: Ağızlık Kapanışı & İlerleme';
+        shuttleX = shuttleDir === 1 ? 1.10 : -1.10;
+        shedFactor = 0.3 * (1 - smoothstep(0.80, 0.96, cyclePhase));
+      }
+
+      // 1. Çözgü iplikleri & kancaları güncelle
+      const shedLift = 0.145;
+      const shedDrop = -0.105;
+      griffeBar.position.y = 0.06 + shedFactor * 0.12;
+
+      for (let i = 0; i < NUM_WARPS; i++) {
+        const isUp = row[i] === 1;
+        const offset = isUp ? shedLift * shedFactor : shedDrop * shedFactor;
+        warps[i].currentY = Y_WARP_PLANE + offset;
+
+        // Üstteki Jacquard kancaları (delik varsa kanca yukarı çekilir)
+        hooks[i].position.y = -0.05 + (isUp ? shedFactor * 0.13 : 0);
+      }
+      updateWarpSegments();
+
+      // 2. Pedalları hareket ettir
+      pedals[0].rotation.x = shedFactor * 0.14;
+      pedals[1].rotation.x = -shedFactor * 0.10;
+      pedals[2].rotation.x = (beaterAngle + 0.14) * 0.25;
+      pedals[3].rotation.x = (1 - shedFactor) * 0.12;
+
+      // 3. Delikli kart prizması ve sarkan kartları konumlandır
+      cardPrismPivot.rotation.x = prismRot;
+      const slideDrop = smoothstep(0.0, 0.18, cyclePhase);
+      for (let s = 0; s < cardSlots; s++) {
+        const m = cardMeshes[s];
+        const frac = s - slideDrop;
+        if (s === 0) {
+          // Üstten prizma etrafına dönen kart
+          m.position.set(0, 3.12 + Math.cos(frac * 0.8) * 0.09, 0.18 + Math.sin(frac * 0.8) * 0.09);
+          m.rotation.x = -frac * 0.8;
+        } else {
+          // Ön taraftan aşağı sarkan kart zinciri
+          const wave = Math.sin(frac * 0.7 + performance.now() * 0.002) * 0.03;
+          m.position.set(0, 3.10 - frac * 0.165, 0.27 + wave);
+          m.rotation.x = Math.sin(frac * 0.5) * 0.12;
+        }
+      }
+
+      // 4. Tarak açısı & Mekik konumu
+      beaterPivot.rotation.x = beaterAngle;
+      // Mekik tarak rafının hemen önünde oturur
+      const raceZ = 0.22 + Math.sin(beaterAngle) * 0.87 + 0.04;
+      const raceY = 0.24 + Math.cos(beaterAngle) * 0.89;
+      shuttleGroup.position.set(shuttleX, raceY, raceZ);
+
+      // Mekikten çıkan atkı ipliğini güncelle
+      const startX = shuttleDir === 1 ? -CLOTH_WIDTH / 2 : CLOTH_WIDTH / 2;
+      const arr = activeWeftGeo.attributes.position.array;
+      arr[0] = startX;
+      arr[1] = Y_WARP_PLANE;
+      arr[2] = Z_FELL - 0.02;
+      arr[3] = shuttleX;
+      arr[4] = raceY;
+      arr[5] = raceZ;
+      activeWeftGeo.attributes.position.needsUpdate = true;
+    }
+
+    // =========================================================================
+    // 10. KAMERA GEÇİŞLERİ VE ARAYÜZ ETKİLEŞİMİ
+    // =========================================================================
+    let camTransition = null;
+    const camPresets = {
+      overview: { pos: [3.4, 2.75, 3.6], target: [0, 1.55, 0] },
+      jacquard: { pos: [1.65, 3.35, 2.15], target: [0, 2.95, 0.05] },
+      shed:     { pos: [1.55, 1.48, 1.05], target: [0, 1.15, 0.18] },
+      cloth:    { pos: [0.0, 2.15, 2.55], target: [0, 1.12, 0.95] }
+    };
+
+    document.querySelectorAll('[data-cam]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const preset = camPresets[btn.dataset.cam];
+        camTransition = {
+          startPos: camera.position.clone(),
+          endPos: new THREE.Vector3(...preset.pos),
+          startTarget: controls.target.clone(),
+          endTarget: new THREE.Vector3(...preset.target),
+          t: 0
+        };
+      });
+    });
+
+    const btnPlay = document.getElementById('btn-play');
+    btnPlay.addEventListener('click', () => {
+      isPlaying = !isPlaying;
+      stepPauseAtEnd = false;
+      btnPlay.textContent = isPlaying ? 'Duraklat' : 'Başlat';
+    });
+
+    document.getElementById('btn-step').addEventListener('click', () => {
+      isPlaying = false;
+      stepPauseAtEnd = true;
+      btnPlay.textContent = 'Başlat';
+    });
+
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      currentCardIdx = 0;
+      cyclePhase = 0;
+      pickCount = 0;
+      wovenHistory.length = 0;
+      redrawClothTexture();
+      refreshAllCardTextures(0);
+      drawCardPreview();
+      pickCountEl.textContent = '0';
+      cardIndexEl.textContent = `1 / ${NUM_CARDS}`;
+    });
+
+    const speedSlider = document.getElementById('speed-slider');
+    const speedVal = document.getElementById('speed-val');
+    speedSlider.addEventListener('input', () => {
+      speed = parseFloat(speedSlider.value);
+      speedVal.textContent = `${speed.toFixed(1)}x`;
+    });
+
+    document.getElementById('pattern-select').addEventListener('change', (e) => {
+      generatePattern(e.target.value);
+      refreshAllCardTextures(currentCardIdx);
+      drawCardPreview();
+    });
+
+    document.getElementById('warp-color').addEventListener('input', (e) => {
+      warpColorHex = e.target.value;
+      warpMat.color.set(warpColorHex);
+      redrawClothTexture();
+      drawCardPreview();
+    });
+
+    document.getElementById('weft-color').addEventListener('input', (e) => {
+      weftColorHex = e.target.value;
+      weftMat.color.set(weftColorHex);
+      activeWeftMat.color.set(weftColorHex);
+      redrawClothTexture();
+      drawCardPreview();
+    });
+
+    // Delikli kart düzenleyici (tıklayarak veya sürükleyerek desen çizme)
+    let isDrawingCard = false;
+    let drawValue = 1;
+
+    function toggleCardCell(e) {
+      const rect = cardCanvas.getBoundingClientRect();
+      const x = THREE.MathUtils.clamp(e.clientX - rect.left, 0, rect.width - 1);
+      const y = THREE.MathUtils.clamp(e.clientY - rect.top, 0, rect.height - 1);
+      const c = Math.floor((x / rect.width) * NUM_WARPS);
+      const r = Math.floor((y / rect.height) * NUM_CARDS);
+      pattern[r][c] = drawValue;
+      drawCardPreview();
+      refreshAllCardTextures(currentCardIdx);
+    }
+
+    cardCanvas.addEventListener('mousedown', (e) => {
+      const rect = cardCanvas.getBoundingClientRect();
+      const c = Math.floor(((e.clientX - rect.left) / rect.width) * NUM_WARPS);
+      const r = Math.floor(((e.clientY - rect.top) / rect.height) * NUM_CARDS);
+      if (r >= 0 && r < NUM_CARDS && c >= 0 && c < NUM_WARPS) {
+        drawValue = pattern[r][c] === 1 ? 0 : 1;
+        isDrawingCard = true;
+        toggleCardCell(e);
+      }
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (isDrawingCard) toggleCardCell(e);
+    });
+    window.addEventListener('mouseup', () => {
+      isDrawingCard = false;
+    });
+
+    // Pencere yeniden boyutlandırma
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // =========================================================================
+    // 11. RENDER DÖNGÜSÜ
+    // =========================================================================
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+
+      updateSimulation(dt);
+
+      if (camTransition) {
+        camTransition.t += dt * 2.2;
+        const k = smoothstep(0, 1, camTransition.t);
+        camera.position.lerpVectors(camTransition.startPos, camTransition.endPos, k);
+        controls.target.lerpVectors(camTransition.startTarget, camTransition.endTarget, k);
+        if (camTransition.t >= 1) camTransition = null;
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    animate();
+  </script>
+</body>
+</html>

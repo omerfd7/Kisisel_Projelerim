@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Three.js ile 3D Abaküs</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      overflow: hidden;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #f4f1ea 0%, #dfd7c8 100%);
+      color: #2c241e;
+    }
+
+    #canvas-container {
+      width: 100vw;
+      height: 100vh;
+      display: block;
+    }
+
+    .ui-panel {
+      position: fixed;
+      top: 20px;
+      left: 20px;
+      background: rgba(255, 255, 255, 0.82);
+      backdrop-filter: blur(10px);
+      padding: 18px 22px;
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(44, 36, 30, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.6);
+      max-width: 290px;
+      z-index: 10;
+    }
+
+    .ui-panel h1 {
+      font-size: 1.25rem;
+      margin-bottom: 4px;
+      color: #3d2817;
+    }
+
+    .ui-panel p {
+      font-size: 0.85rem;
+      color: #6b5b4d;
+      line-height: 1.4;
+      margin-bottom: 14px;
+    }
+
+    .score-box {
+      background: #3d2817;
+      color: #fff8ef;
+      padding: 12px 16px;
+      border-radius: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 14px;
+    }
+
+    .score-label {
+      font-size: 0.9rem;
+      opacity: 0.85;
+    }
+
+    .score-value {
+      font-size: 1.8rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      flex: 1;
+      padding: 9px 12px;
+      border: none;
+      border-radius: 9px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s ease, background-color 0.2s ease;
+    }
+
+    button:active {
+      transform: scale(0.96);
+    }
+
+    .btn-primary {
+      background: #d97724;
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: #c26619;
+    }
+
+    .btn-secondary {
+      background: #e9e2d6;
+      color: #3d2817;
+    }
+
+    .btn-secondary:hover {
+      background: #dcd2c1;
+    }
+
+    .hint {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(61, 40, 23, 0.75);
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 0.82rem;
+      pointer-events: none;
+      backdrop-filter: blur(4px);
+    }
+  </style>
+
+  <!-- Three.js ES Module Import Map -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <div class="ui-panel">
+    <h1>3D Abaküs</h1>
+    <p>Boncukları sola kaydırarak sayın. Sahneyi döndürmek için boş alana tıklayıp sürükleyin.</p>
+
+    <div class="score-box">
+      <span class="score-label">Toplam Sayı</span>
+      <span class="score-value" id="total-count">0</span>
+    </div>
+
+    <div class="controls">
+      <button class="btn-primary" id="btn-reset">Sıfırla</button>
+      <button class="btn-secondary" id="btn-random">Rastgele</button>
+      <button class="btn-secondary" id="btn-sound">Ses: Açık</button>
+    </div>
+  </div>
+
+  <div class="hint">Sol tık: Boncuk kaydır &nbsp;|&nbsp; Sürükle: Döndür &nbsp;|&nbsp; Tekerlek: Yakınlaş</div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // --- Sahne, Kamera ve Renderer Kurulumu ---
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#eae3d5');
+    scene.fog = new THREE.Fog('#eae3d5', 22, 50);
+
+    const camera = new THREE.PerspectiveCamera(
+      42,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      100
+    );
+    camera.position.set(0, 2.5, 16.5);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.minDistance = 8;
+    controls.maxDistance = 28;
+    controls.maxPolarAngle = Math.PI / 2 - 0.02; // Zemin altına girmeyi engelle
+
+    // --- Işıklandırma ---
+    const hemiLight = new THREE.HemisphereLight(0xfffaf0, 0xb8a99a, 0.75);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight(0xfff5e4, 1.8);
+    dirLight.position.set(7, 14, 10);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 2048;
+    dirLight.shadow.mapSize.height = 2048;
+    dirLight.shadow.camera.near = 2;
+    dirLight.shadow.camera.far = 35;
+    dirLight.shadow.camera.left = -9;
+    dirLight.shadow.camera.right = 9;
+    dirLight.shadow.camera.top = 9;
+    dirLight.shadow.camera.bottom = -9;
+    dirLight.shadow.bias = -0.0005;
+    scene.add(dirLight);
+
+    const fillLight = new THREE.DirectionalLight(0xdbeafe, 0.45);
+    fillLight.position.set(-8, 4, -8);
+    scene.add(fillLight);
+
+    // --- Prosedürel Ahşap Doku Oluşturucu ---
+    function createWoodTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256;
+      canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#9c6635';
+      ctx.fillRect(0, 0, 256, 256);
+
+      for (let i = 0; i < 120; i++) {
+        const y = Math.random() * 256;
+        const h = 1 + Math.random() * 4;
+        ctx.fillStyle = Math.random() > 0.5 ? 'rgba(70, 38, 12, 0.14)' : 'rgba(210, 155, 95, 0.12)';
+        ctx.fillRect(0, y, 256, h);
+      }
+
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.wrapS = THREE.RepeatWrapping;
+      texture.wrapT = THREE.RepeatWrapping;
+      texture.colorSpace = THREE.SRGBColorSpace;
+      return texture;
+    }
+
+    // --- Ses Sentezleyici (Ahşap Tık Sesi) ---
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function playBeadSound(count = 1) {
+      if (!soundEnabled) return;
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+
+      const taps = Math.min(count, 4);
+      for (let t = 0; t < taps; t++) {
+        const startTime = audioCtx.currentTime + t * 0.035;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(520 + Math.random() * 140, startTime);
+        osc.frequency.exponentialRampToValueAtTime(140, startTime + 0.05);
+
+        gain.gain.setValueAtTime(0.14, startTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.055);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(startTime);
+        osc.stop(startTime + 0.06);
+      }
+    }
+
+    // --- Zemin ---
+    const floorGeo = new THREE.PlaneGeometry(80, 80);
+    const floorMat = new THREE.MeshStandardMaterial({
+      color: 0xe2dacb,
+      roughness: 0.9,
+      metalness: 0.0
+    });
+    const floor = new THREE.Mesh(floorGeo, floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -5.65;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    // --- Abaküs Grubu ve Ölçüler ---
+    const abacusGroup = new THREE.Group();
+    scene.add(abacusGroup);
+
+    const ROWS = 10;
+    const BEADS_PER_ROW = 10;
+    const INNER_HALF_WIDTH = 5.3;
+    const BEAD_SPACING = 0.58;
+    const ROW_SPACING = 0.88;
+    const TOP_ROW_Y = 3.96;
+
+    const woodMaterial = new THREE.MeshStandardMaterial({
+      map: createWoodTexture(),
+      roughness: 0.52,
+      metalness: 0.05
+    });
+
+    const metalMaterial = new THREE.MeshStandardMaterial({
+      color: 0xc8ccd0,
+      roughness: 0.25,
+      metalness: 0.85
+    });
+
+    // Çerçeve Parçaları
+    function addFramePiece(w, h, d, x, y, z) {
+      const geo = new THREE.BoxGeometry(w, h, d);
+      const mesh = new THREE.Mesh(geo, woodMaterial);
+      mesh.position.set(x, y, z);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      abacusGroup.add(mesh);
+    }
+
+    // Sol ve Sağ dikmeler
+    addFramePiece(0.7, 10.6, 1.1, -5.65, 0, 0);
+    addFramePiece(0.7, 10.6, 1.1, 5.65, 0, 0);
+    // Üst ve Alt kirişler
+    addFramePiece(12.0, 0.7, 1.1, 0, 4.95, 0);
+    addFramePiece(12.0, 0.7, 1.1, 0, -4.95, 0);
+    // Ayaklar (Destek tabanı)
+    addFramePiece(1.1, 0.4, 3.6, -4.3, -5.45, 0);
+    addFramePiece(1.1, 0.4, 3.6, 4.3, -5.45, 0);
+
+    // 10 Satır Çubuk ve Boncuklar
+    const rowColors = [
+      '#e63946', // Kırmızı
+      '#f4a261', // Turuncu
+      '#e9c46a', // Sarı
+      '#2a9d8f', // Turkuaz
+      '#43aa8b', // Yeşil
+      '#3a86ff', // Mavi
+      '#5e60ce', // İndigo
+      '#9b5de5', // Mor
+      '#f15bb5', // Pembe
+      '#6d4c3d'  // Kahve
+    ];
+
+    const beadGeometry = new THREE.SphereGeometry(0.38, 28, 20);
+    beadGeometry.scale(0.74, 1, 1); // Klasik abaküs boncuğu formu
+
+    const rodGeometry = new THREE.CylinderGeometry(0.055, 0.055, 10.8, 16);
+    rodGeometry.rotateZ(Math.PI / 2);
+
+    // Veri yapısı: her satırda soldaki (aktif) boncuk sayısı tutulur
+    const rowsState = [];
+    const clickableBeads = [];
+
+    function getBeadTargetX(index, leftCount) {
+      const isLeft = index < leftCount;
+      if (isLeft) {
+        return -INNER_HALF_WIDTH + 0.29 + index * BEAD_SPACING;
+      } else {
+        return INNER_HALF_WIDTH - 0.29 - (BEADS_PER_ROW - 1 - index) * BEAD_SPACING;
+      }
+    }
+
+    for (let r = 0; r < ROWS; r++) {
+      const y = TOP_ROW_Y - r * ROW_SPACING;
+
+      // Metal çubuk
+      const rod = new THREE.Mesh(rodGeometry, metalMaterial);
+      rod.position.set(0, y, 0);
+      rod.castShadow = true;
+      rod.receiveShadow = true;
+      abacusGroup.add(rod);
+
+      const rowObj = {
+        leftCount: 0, // Başlangıçta tüm boncuklar sağda (0)
+        beads: []
+      };
+
+      const baseColor = new THREE.Color(rowColors[r]);
+
+      for (let i = 0; i < BEADS_PER_ROW; i++) {
+        // 5'li gruplamayı hissettirmek için son 5 boncuğu hafif daha açık ton yap
+        const beadColor = baseColor.clone();
+        if (i >= 5) {
+          beadColor.offsetHSL(0, -0.05, 0.08);
+        }
+
+        const mat = new THREE.MeshStandardMaterial({
+          color: beadColor,
+          roughness: 0.28,
+          metalness: 0.08
+        });
+
+        const bead = new THREE.Mesh(beadGeometry, mat);
+        const startX = getBeadTargetX(i, 0);
+        bead.position.set(startX, y, 0);
+        bead.castShadow = true;
+        bead.receiveShadow = true;
+
+        bead.userData = {
+          row: r,
+          index: i,
+          targetX: startX
+        };
+
+        abacusGroup.add(bead);
+        rowObj.beads.push(bead);
+        clickableBeads.push(bead);
+      }
+
+      rowsState.push(rowObj);
+    }
+
+    // --- Sayacı Güncelle ---
+    const totalCountEl = document.getElementById('total-count');
+
+    function updateTotalUI() {
+      const total = rowsState.reduce((sum, row) => sum + row.leftCount, 0);
+      totalCountEl.textContent = total;
+    }
+
+    // --- Boncuk Kaydırma Mantığı ---
+    function setRowLeftCount(rowIndex, newLeftCount, silent = false) {
+      const row = rowsState[rowIndex];
+      const diff = Math.abs(row.leftCount - newLeftCount);
+      if (diff === 0) return;
+
+      row.leftCount = newLeftCount;
+      for (let i = 0; i < BEADS_PER_ROW; i++) {
+        row.beads[i].userData.targetX = getBeadTargetX(i, newLeftCount);
+      }
+
+      if (!silent) {
+        playBeadSound(diff);
+      }
+      updateTotalUI();
+    }
+
+    function handleBeadClick(bead) {
+      const { row, index } = bead.userData;
+      const currentLeft = rowsState[row].leftCount;
+
+      if (index >= currentLeft) {
+        // Sağdaki bir boncuğa tıklandı -> kendisi ve solundaki sağ grup sola kayar
+        setRowLeftCount(row, index + 1);
+      } else {
+        // Soldaki bir boncuğa tıklandı -> kendisi ve sağındaki sol grup sağa kayar
+        setRowLeftCount(row, index);
+      }
+    }
+
+    // --- Raycasting (Tıklama ve Hover Vurgusu) ---
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let pointerDownPos = { x: 0, y: 0 };
+    let hoveredBead = null;
+
+    function clearHighlights() {
+      for (const b of clickableBeads) {
+        b.material.emissive.setHex(0x000000);
+      }
+    }
+
+    function updateHoverHighlight(bead) {
+      clearHighlights();
+      if (!bead) {
+        document.body.style.cursor = 'default';
+        return;
+      }
+
+      document.body.style.cursor = 'pointer';
+      const { row, index } = bead.userData;
+      const rowObj = rowsState[row];
+      const currentLeft = rowObj.leftCount;
+
+      // Birlikte hareket edecek tüm boncukları hafifçe parlat
+      if (index >= currentLeft) {
+        for (let i = currentLeft; i <= index; i++) {
+          rowObj.beads[i].material.emissive.setHex(0x333333);
+        }
+      } else {
+        for (let i = index; i < currentLeft; i++) {
+          rowObj.beads[i].material.emissive.setHex(0x333333);
+        }
+      }
+    }
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+    });
+
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+
+      raycaster.setFromCamera(pointer, camera);
+      const intersects = raycaster.intersectObjects(clickableBeads, false);
+
+      const hit = intersects.length > 0 ? intersects[0].object : null;
+      if (hit !== hoveredBead) {
+        hoveredBead = hit;
+        updateHoverHighlight(hoveredBead);
+      }
+    });
+
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      const dx = e.clientX - pointerDownPos.x;
+      const dy = e.clientY - pointerDownPos.y;
+      const distance = Math.hypot(dx, dy);
+
+      // Sürükleme değil, tıklama ise işlem yap
+      if (distance < 6) {
+        pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+        pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+
+        raycaster.setFromCamera(pointer, camera);
+        const intersects = raycaster.intersectObjects(clickableBeads, false);
+
+        if (intersects.length > 0) {
+          handleBeadClick(intersects[0].object);
+          updateHoverHighlight(intersects[0].object);
+        }
+      }
+    });
+
+    // --- UI Butonları ---
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      let moved = false;
+      for (let r = 0; r < ROWS; r++) {
+        if (rowsState[r].leftCount !== 0) moved = true;
+        setRowLeftCount(r, 0, true);
+      }
+      if (moved) playBeadSound(4);
+    });
+
+    document.getElementById('btn-random').addEventListener('click', () => {
+      for (let r = 0; r < ROWS; r++) {
+        const rand = Math.floor(Math.random() * (BEADS_PER_ROW + 1));
+        setRowLeftCount(r, rand, true);
+      }
+      playBeadSound(4);
+    });
+
+    const btnSound = document.getElementById('btn-sound');
+    btnSound.addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      btnSound.textContent = soundEnabled ? 'Ses: Açık' : 'Ses: Kapalı';
+    });
+
+    // --- Pencere Boyutu Değişimi ---
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // --- Animasyon Döngüsü ---
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      const delta = Math.min(clock.getDelta(), 0.05);
+      const lerpFactor = 1 - Math.exp(-16 * delta);
+
+      // Boncukları hedef konumlarına yumuşakça kaydır
+      for (let r = 0; r < ROWS; r++) {
+        const beads = rowsState[r].beads;
+        for (let i = 0; i < BEADS_PER_ROW; i++) {
+          const bead = beads[i];
+          const diff = bead.userData.targetX - bead.position.x;
+          if (Math.abs(diff) > 0.001) {
+            bead.position.x += diff * lerpFactor;
+          } else {
+            bead.position.x = bead.userData.targetX;
+          }
+        }
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    animate();
+  </script>
+</body>
+</html>

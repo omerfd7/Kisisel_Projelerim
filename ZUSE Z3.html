@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zuse Z3 (1941) - Three.js 3D Simülasyon</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      overflow: hidden;
+      background: #12100e;
+      color: #ede6dc;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    #canvas-container {
+      width: 100vw;
+      height: 100vh;
+      display: block;
+    }
+    .hud-top {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      max-width: 380px;
+      background: rgba(24, 20, 17, 0.86);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(218, 175, 110, 0.22);
+      border-radius: 10px;
+      padding: 14px 18px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.55);
+    }
+    .hud-top h1 {
+      font-size: 16px;
+      font-weight: 700;
+      color: #e8b86d;
+      margin-bottom: 4px;
+      letter-spacing: 0.4px;
+    }
+    .hud-top p {
+      font-size: 12px;
+      line-height: 1.45;
+      color: #c4bab0;
+    }
+    .stats {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 11px;
+      color: #9e9488;
+    }
+    .stats span b { color: #ede6dc; }
+
+    .hud-controls {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      width: 250px;
+      background: rgba(24, 20, 17, 0.86);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(218, 175, 110, 0.22);
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.55);
+    }
+    .section-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #9e9488;
+      margin-bottom: 4px;
+    }
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    button {
+      background: rgba(255, 255, 255, 0.07);
+      color: #ede6dc;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 6px;
+      padding: 7px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    button:hover {
+      background: rgba(255, 255, 255, 0.15);
+      border-color: rgba(232, 184, 109, 0.5);
+    }
+    button.active {
+      background: #c78b36;
+      border-color: #e8b86d;
+      color: #14110e;
+      font-weight: 600;
+    }
+    button.danger {
+      background: rgba(190, 60, 50, 0.3);
+      border-color: rgba(220, 80, 70, 0.55);
+    }
+    .slider-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12px;
+    }
+    .slider-wrap input[type="range"] {
+      width: 100%;
+      accent-color: #e8b86d;
+    }
+    .cam-buttons {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .cam-buttons button {
+      text-align: left;
+      padding: 6px 10px;
+    }
+    .register-box {
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 6px;
+      padding: 8px;
+      font-family: monospace;
+      font-size: 11px;
+      color: #e8b86d;
+    }
+    .hint {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(24, 20, 17, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 11px;
+      color: #a89f94;
+      pointer-events: none;
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <div class="hud-top">
+    <h1>ZUSE Z3 — BERLİN, 1941</h1>
+    <p>
+      Konrad Zuse tarafından geliştirilen dünyanın ilk çalışan, program kontrollü,
+      ikili (binary) ve kayan noktalı (floating-point) elektromekanik bilgisayarı.
+      2.600 röle ve delikli 35mm selüloit sinema filmi ile çalışır.
+    </p>
+    <div class="stats">
+      <span>Röle: <b>~2.600</b></span>
+      <span>Mimari: <b>22-bit Float</b></span>
+      <span>Durum: <b id="status-text">ÇALIŞIYOR</b></span>
+    </div>
+  </div>
+
+  <div class="hud-controls">
+    <div>
+      <div class="section-title">Kontrol</div>
+      <div class="btn-row">
+        <button id="btn-toggle" class="active">Çalışıyor</button>
+        <button id="btn-sound">Ses: Kapalı</button>
+      </div>
+      <div class="btn-row" style="margin-top:6px;">
+        <button id="btn-step">Tek Adım (Step)</button>
+        <button id="btn-reset-hz">5.3 Hz (Orijinal)</button>
+      </div>
+    </div>
+
+    <div class="slider-wrap">
+      <div style="display:flex; justify-content:space-between;">
+        <span>Saat Frekansı (Takt)</span>
+        <span id="hz-val">5.3 Hz</span>
+      </div>
+      <input id="hz-slider" type="range" min="1.0" max="15.0" step="0.1" value="5.3" />
+    </div>
+
+    <div class="register-box" id="reg-readout">
+      PC: 0014 | OP: MUL<br/>
+      R1: +1.41421 × 2^0
+    </div>
+
+    <div>
+      <div class="section-title">Kamera Açıları</div>
+      <div class="cam-buttons">
+        <button data-cam="overview">Genel Görünüm</button>
+        <button data-cam="console">Operatör Konsolu & Ampuller</button>
+        <button data-cam="film">35mm Film Okuyucu</button>
+        <button data-cam="relays">Bellek & Aritmetik Röleleri</button>
+        <button data-cam="clock">Saat Tamburu & Kablolar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="hint">Sol Tık: Döndür | Sağ Tık: Kaydır | Tekerlek: Yakınlaştır</div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // =========================================================
+    // 1. SAHNE, KAMERA VE RENDERER
+    // =========================================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x14110f);
+    scene.fog = new THREE.FogExp2(0x14110f, 0.042);
+
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.05, 80);
+    camera.position.set(3.2, 2.35, 5.2);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.target.set(0, 1.15, 0);
+    controls.maxPolarAngle = Math.PI / 2 - 0.01;
+    controls.minDistance = 0.6;
+    controls.maxDistance = 16;
+
+    // =========================================================
+    // 2. ATÖLYE / MÜZE IŞIKLANDIRMASI & ZEMİN
+    // =========================================================
+    scene.add(new THREE.AmbientLight(0xffe8cc, 0.5));
+    scene.add(new THREE.HemisphereLight(0xfff2de, 0x261d15, 0.6));
+
+    const keyLight = new THREE.DirectionalLight(0xfff0d4, 1.45);
+    keyLight.position.set(4.5, 6.5, 5.0);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.camera.near = 1;
+    keyLight.shadow.camera.far = 20;
+    keyLight.shadow.camera.left = -5;
+    keyLight.shadow.camera.right = 5;
+    keyLight.shadow.camera.top = 5;
+    keyLight.shadow.camera.bottom = -5;
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0xa8c8ff, 0.45);
+    rimLight.position.set(-4, 4, -4);
+    scene.add(rimLight);
+
+    // Sıcak atölye ampulü (konsol üzeri)
+    const deskLamp = new THREE.PointLight(0xffb85c, 1.2, 5);
+    deskLamp.position.set(0, 2.2, 1.2);
+    scene.add(deskLamp);
+
+    // Ahşap parke zemin dokusu
+    function createWoodFloorTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#332418';
+      ctx.fillRect(0, 0, 512, 512);
+      for (let y = 0; y < 512; y += 32) {
+        ctx.fillStyle = y % 64 === 0 ? '#2e2015' : '#38281b';
+        ctx.fillRect(0, y, 512, 30);
+        ctx.fillStyle = '#1e140d';
+        ctx.fillRect(0, y + 30, 512, 2);
+        for (let x = (y % 64 === 0 ? 0 : 64); x < 512; x += 128) {
+          ctx.fillRect(x, y, 2, 30);
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(8, 8);
+      return tex;
+    }
+
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(32, 32),
+      new THREE.MeshStandardMaterial({
+        map: createWoodFloorTexture(),
+        roughness: 0.75,
+        metalness: 0.05
+      })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    // =========================================================
+    // 3. MATERYALLER
+    // =========================================================
+    const woodFrameMat = new THREE.MeshStandardMaterial({
+      color: 0x4f3420,
+      roughness: 0.65,
+      metalness: 0.08
+    });
+    const darkSteelMat = new THREE.MeshStandardMaterial({
+      color: 0x22252a,
+      roughness: 0.45,
+      metalness: 0.72
+    });
+    const bakeliteMat = new THREE.MeshStandardMaterial({
+      color: 0x1b1715,
+      roughness: 0.3,
+      metalness: 0.15
+    });
+    const copperMat = new THREE.MeshStandardMaterial({
+      color: 0xb86830,
+      roughness: 0.35,
+      metalness: 0.8
+    });
+    const brassMat = new THREE.MeshStandardMaterial({
+      color: 0xd4a448,
+      roughness: 0.28,
+      metalness: 0.85
+    });
+    const silverMat = new THREE.MeshStandardMaterial({
+      color: 0xc8cdd4,
+      roughness: 0.25,
+      metalness: 0.85
+    });
+
+    // =========================================================
+    // 4. ZUSE Z3 ANA GRUBU
+    // =========================================================
+    const z3 = new THREE.Group();
+    scene.add(z3);
+
+    // İki Ana Röle Dolabı: Sol (Speicherwerk - Bellek), Sağ (Rechenwerk - Aritmetik)
+    const RACK_W = 1.65;
+    const RACK_H = 2.15;
+    const RACK_D = 0.52;
+    const RACK_GAP = 0.45;
+
+    const relayCoilCoords = [];
+    const relayContactCoords = [];
+
+    function buildRelayCabinet(xCenter, labelText) {
+      const cab = new THREE.Group();
+      cab.position.set(xCenter, 0, -0.55);
+
+      // Taban & Üst Ahşap/Çelik Çerçeve
+      const base = new THREE.Mesh(new THREE.BoxGeometry(RACK_W + 0.08, 0.14, RACK_D + 0.08), darkSteelMat);
+      base.position.y = 0.07;
+      base.castShadow = true;
+      base.receiveShadow = true;
+      cab.add(base);
+
+      const top = new THREE.Mesh(new THREE.BoxGeometry(RACK_W + 0.08, 0.08, RACK_D + 0.06), woodFrameMat);
+      top.position.y = RACK_H - 0.04;
+      top.castShadow = true;
+      cab.add(top);
+
+      // 4 Köşe Direği
+      [[-RACK_W / 2, -RACK_D / 2], [RACK_W / 2, -RACK_D / 2], [-RACK_W / 2, RACK_D / 2], [RACK_W / 2, RACK_D / 2]].forEach(([px, pz]) => {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.055, RACK_H - 0.14, 0.055), woodFrameMat);
+        post.position.set(px, RACK_H / 2 + 0.03, pz);
+        post.castShadow = true;
+        cab.add(post);
+      });
+
+      // Üst Etiket Plakası (Almanca orijinal isimlendirme)
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 64;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#1b1815';
+      ctx.fillRect(0, 0, 512, 64);
+      ctx.strokeStyle = '#d4a448';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(3, 3, 506, 58);
+      ctx.fillStyle = '#f0dec0';
+      ctx.font = 'bold 26px Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(labelText, 256, 32);
+
+      const labelMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.9, 0.11, 0.02),
+        new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(c), roughness: 0.4 })
+      );
+      labelMesh.position.set(0, RACK_H + 0.05, RACK_D / 2);
+      cab.add(labelMesh);
+
+      // 11 Yatay Röle Montaj Çubuğu (Her rafta ~32 röle -> 2 kabinde toplam ~700 görsel röle kümesi)
+      const ROWS = 11;
+      const COLS = 28;
+      for (let r = 0; r < ROWS; r++) {
+        const rowY = 0.25 + r * 0.165;
+
+        // Metal montaj şeridi
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(RACK_W - 0.06, 0.018, 0.04), darkSteelMat);
+        bar.position.set(0, rowY, 0.02);
+        cab.add(bar);
+
+        // Arka lehim/kablo şeridi
+        const backBar = new THREE.Mesh(new THREE.BoxGeometry(RACK_W - 0.08, 0.035, 0.02), bakeliteMat);
+        backBar.position.set(0, rowY, -0.18);
+        cab.add(backBar);
+
+        for (let col = 0; col < COLS; col++) {
+          const rx = xCenter - (RACK_W / 2 - 0.1) + col * ((RACK_W - 0.2) / (COLS - 1));
+          const rz = -0.55 + 0.11;
+          relayCoilCoords.push({ x: rx, y: rowY + 0.035, z: rz });
+          relayContactCoords.push({
+            x: rx,
+            y: rowY + 0.035,
+            z: rz + 0.075,
+            phase: Math.random() * 100
+          });
+        }
+      }
+
+      z3.add(cab);
+    }
+
+    const leftCabX = -(RACK_W / 2 + RACK_GAP / 2);
+    const rightCabX = (RACK_W / 2 + RACK_GAP / 2);
+    buildRelayCabinet(leftCabX, 'SPEICHERWERK (BELLEK)');
+    buildRelayCabinet(rightCabX, 'RECHENWERK (ARİTMETİK)');
+
+    // Röle Bobinleri (Bakır silindirler - InstancedMesh)
+    const coilGeo = new THREE.CylinderGeometry(0.015, 0.015, 0.09, 8);
+    coilGeo.rotateX(Math.PI / 2);
+    const coilInstanced = new THREE.InstancedMesh(coilGeo, copperMat, relayCoilCoords.length);
+    const dummy = new THREE.Object3D();
+    for (let i = 0; i < relayCoilCoords.length; i++) {
+      dummy.position.set(relayCoilCoords[i].x, relayCoilCoords[i].y, relayCoilCoords[i].z);
+      dummy.updateMatrix();
+      coilInstanced.setMatrixAt(i, dummy.matrix);
+    }
+    z3.add(coilInstanced);
+
+    // Röle Kontakları / Kıvılcım Aktivitesi (InstancedMesh - dinamik renkli!)
+    const contactGeo = new THREE.BoxGeometry(0.022, 0.024, 0.022);
+    const contactMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const contactInstanced = new THREE.InstancedMesh(contactGeo, contactMat, relayContactCoords.length);
+    const colorIdle = new THREE.Color(0x5b616a);
+    const colorActive = new THREE.Color(0xffb84d);
+
+    for (let i = 0; i < relayContactCoords.length; i++) {
+      dummy.position.set(relayContactCoords[i].x, relayContactCoords[i].y, relayContactCoords[i].z);
+      dummy.updateMatrix();
+      contactInstanced.setMatrixAt(i, dummy.matrix);
+      contactInstanced.setColorAt(i, colorIdle);
+    }
+    contactInstanced.instanceColor.needsUpdate = true;
+    z3.add(contactInstanced);
+
+    // =========================================================
+    // 5. MEKANİK SAAT TAMBURU (TAKTGEBER) VE KABLO DEMETLERİ
+    // =========================================================
+    const clockGroup = new THREE.Group();
+    clockGroup.position.set(0, 1.12, -0.52);
+    z3.add(clockGroup);
+
+    // Saat tamburu destek çerçevesi
+    const clockStand = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.42, 0.34), darkSteelMat);
+    clockStand.position.y = -0.22;
+    clockGroup.add(clockStand);
+
+    // Dönen Pirinç/Bakır Saat Tamburu (5 Adımlı Taktgeber)
+    const drumGroup = new THREE.Group();
+    clockGroup.add(drumGroup);
+
+    const drumCylinder = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.11, 0.11, 0.28, 24),
+      brassMat
+    );
+    drumCylinder.rotation.z = Math.PI / 2;
+    drumGroup.add(drumCylinder);
+
+    // Tambur üzerindeki kam segmentleri
+    for (let k = 0; k < 5; k++) {
+      const camRing = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.125, 0.125, 0.025, 10),
+        k % 2 === 0 ? copperMat : silverMat
+      );
+      camRing.rotation.z = Math.PI / 2;
+      camRing.position.x = -0.1 + k * 0.05;
+      drumGroup.add(camRing);
+    }
+
+    // Üstten tambura basan kontak yayları
+    for (let k = 0; k < 5; k++) {
+      const brush = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.08, 0.08), copperMat);
+      brush.position.set(-0.1 + k * 0.05, 0.14, 0.02);
+      brush.rotation.x = 0.25;
+      clockGroup.add(brush);
+    }
+
+    // İki kabin arası ve konsola giden renkli kablo demetleri
+    function addCableBundle(points, colorHex, radius = 0.018) {
+      const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)));
+      const geo = new THREE.TubeGeometry(curve, 24, radius, 8, false);
+      const mesh = new THREE.Mesh(
+        geo,
+        new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.7 })
+      );
+      mesh.castShadow = true;
+      z3.add(mesh);
+    }
+
+    // Kabinler arası kalın veri yolları (Bus cables)
+    for (let yOff of [0.45, 0.95, 1.55, 1.9]) {
+      addCableBundle([[-0.32, yOff, -0.65], [0, yOff - 0.08, -0.72], [0.32, yOff, -0.65]], 0x8b3a2b, 0.022);
+      addCableBundle([[-0.32, yOff + 0.05, -0.58], [0, yOff - 0.03, -0.65], [0.32, yOff + 0.05, -0.58]], 0x2c4a63, 0.016);
+    }
+    // Konsoldan kabinlere giden yer kabloları
+    addCableBundle([[-0.35, 0.05, 0.35], [-0.55, 0.03, -0.1], [-0.65, 0.2, -0.45]], 0x222222, 0.028);
+    addCableBundle([[0.35, 0.05, 0.35], [0.55, 0.03, -0.1], [0.65, 0.2, -0.45]], 0x222222, 0.028);
+    addCableBundle([[0.95, 0.05, 0.45], [0.85, 0.03, 0.0], [0.65, 0.25, -0.45]], 0x4f3c2a, 0.022);
+
+    // =========================================================
+    // 6. OPERATÖR KONSOLU (BEDIENPULT) & AMPUL MATRİSİ (LAMPENFELD)
+    // =========================================================
+    const consoleGroup = new THREE.Group();
+    consoleGroup.position.set(-0.25, 0, 0.65);
+    z3.add(consoleGroup);
+
+    // Konsol masası gövdesi
+    const deskBase = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.76, 0.68), woodFrameMat);
+    deskBase.position.y = 0.38;
+    deskBase.castShadow = true;
+    deskBase.receiveShadow = true;
+    consoleGroup.add(deskBase);
+
+    // Eğimli üst kontrol paneli
+    const slopedPanel = new THREE.Group();
+    slopedPanel.position.set(0, 0.82, 0.02);
+    slopedPanel.rotation.x = 0.28;
+    consoleGroup.add(slopedPanel);
+
+    const panelPlate = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.05, 0.62), bakeliteMat);
+    slopedPanel.add(panelPlate);
+
+    // Üst tarafta dikey/eğimli Ampul Gösterge Paneli (Lampenfeld)
+    const lampBoard = new THREE.Group();
+    lampBoard.position.set(0, 0.22, -0.24);
+    lampBoard.rotation.x = -0.35;
+    slopedPanel.add(lampBoard);
+
+    const boardBacking = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.38, 0.04), darkSteelMat);
+    lampBoard.add(boardBacking);
+
+    // 4 satır x 12 sütun küçük gösterge ampulleri (mantis, işaret, üs)
+    const displayBulbs = [];
+    const bulbGeo = new THREE.SphereGeometry(0.013, 10, 10);
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 12; c++) {
+        const mat = new THREE.MeshBasicMaterial({ color: 0x332818 });
+        const bulb = new THREE.Mesh(bulbGeo, mat);
+        bulb.position.set(-0.48 + c * 0.087, 0.11 - r * 0.072, 0.025);
+        lampBoard.add(bulb);
+        displayBulbs.push(bulb);
+      }
+    }
+
+    // Tuş Takımı (Ondalık sayılar + Üs + İşlem tuşları)
+    const keyGeo = new THREE.CylinderGeometry(0.016, 0.018, 0.024, 12);
+    const whiteKeyMat = new THREE.MeshStandardMaterial({ color: 0xe6dfd3, roughness: 0.4 });
+    const redKeyMat = new THREE.MeshStandardMaterial({ color: 0x9e3229, roughness: 0.4 });
+    const keys = [];
+
+    // 4 sıra x 10 sütun sayı tuşları (sol/orta)
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 10; c++) {
+        const key = new THREE.Mesh(keyGeo, whiteKeyMat);
+        key.position.set(-0.48 + c * 0.055, 0.035, -0.05 + r * 0.065);
+        slopedPanel.add(key);
+        keys.push(key);
+      }
+    }
+    // Sağ tarafta işlem tuşları (+, -, *, /, √, Clear, Start)
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 4; c++) {
+        const key = new THREE.Mesh(keyGeo, (r === 2 && c === 3) ? redKeyMat : brassMat);
+        key.position.set(0.22 + c * 0.075, 0.035, -0.02 + r * 0.085);
+        slopedPanel.add(key);
+        keys.push(key);
+      }
+    }
+
+    // =========================================================
+    // 7. 35MM DELİKLİ SELÜLOİT FİLM OKUYUCU (LOCHSTREIFENLESER)
+    // =========================================================
+    const filmReader = new THREE.Group();
+    filmReader.position.set(1.05, 0, 0.68);
+    filmReader.rotation.y = -0.25;
+    z3.add(filmReader);
+
+    // Sehpa / Dolap ayağı
+    const readerStand = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.78, 0.46), woodFrameMat);
+    readerStand.position.y = 0.39;
+    readerStand.castShadow = true;
+    readerStand.receiveShadow = true;
+    filmReader.add(readerStand);
+
+    const readerTop = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.04, 0.5), darkSteelMat);
+    readerTop.position.y = 0.79;
+    filmReader.add(readerTop);
+
+    // 35mm Film Dokusu (Kenarlarda sinema perforasyonları + ortada 8 kanallı program delikleri)
+    function create35mmFilmTexture() {
+      const c = document.createElement('canvas');
+      c.width = 128; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#3b2d23'; // Selüloit kahverengi/kehribar film tabanı
+      ctx.fillRect(0, 0, 128, 512);
+
+      // Parlak film kenarları
+      ctx.fillStyle = '#574335';
+      ctx.fillRect(0, 0, 18, 512);
+      ctx.fillRect(110, 0, 18, 512);
+
+      ctx.fillStyle = '#0e0c0a';
+      // 35mm sinema kenar perforasyonları
+      for (let y = 6; y < 512; y += 14) {
+        ctx.fillRect(4, y, 9, 7);
+        ctx.fillRect(115, y, 9, 7);
+      }
+      // 8-bitlik Zuse komut delikleri
+      for (let y = 12; y < 512; y += 16) {
+        for (let bit = 0; bit < 8; bit++) {
+          if (Math.sin(y * 0.43 + bit * 1.9) > 0.05) {
+            ctx.beginPath();
+            ctx.arc(27 + bit * 10.5, y, 3.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(1, 2.5);
+      return tex;
+    }
+
+    const filmTex = create35mmFilmTexture();
+    const filmMat = new THREE.MeshStandardMaterial({
+      map: filmTex,
+      roughness: 0.35,
+      metalness: 0.1,
+      side: THREE.DoubleSide
+    });
+
+    // Dikey Okuyucu Kulesi
+    const tower = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.62, 0.14), darkSteelMat);
+    tower.position.set(0, 1.1, -0.05);
+    tower.castShadow = true;
+    filmReader.add(tower);
+
+    // Üst ve Alt 35mm Film Makaraları
+    const reelGeo = new THREE.CylinderGeometry(0.14, 0.14, 0.05, 24);
+    reelGeo.rotateX(Math.PI / 2);
+
+    const upperReel = new THREE.Mesh(reelGeo, brassMat);
+    upperReel.position.set(0, 1.38, 0.06);
+    filmReader.add(upperReel);
+
+    const lowerReel = new THREE.Mesh(reelGeo, brassMat);
+    lowerReel.position.set(0, 0.88, 0.06);
+    filmReader.add(lowerReel);
+
+    // Akan 35mm film şeridi
+    const filmStrip = new THREE.Mesh(new THREE.PlaneGeometry(0.07, 0.52), filmMat);
+    filmStrip.position.set(0, 1.13, 0.09);
+    filmReader.add(filmStrip);
+
+    // Okuyucu pim mekanizması (ortada)
+    const pinBlock = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.08, 0.07), silverMat);
+    pinBlock.position.set(0, 1.13, 0.06);
+    filmReader.add(pinBlock);
+
+    // =========================================================
+    // 8. SES SENTEZLEYİCİ (ZUSE Z3 RÖLE KOROSU)
+    // =========================================================
+    let audioCtx = null;
+    let soundEnabled = false;
+
+    function playRelayChorus() {
+      if (!audioCtx || !soundEnabled) return;
+      const now = audioCtx.currentTime;
+
+      // Çoklu röle şakırtısı (Z3'ün karakteristik metalik tak-tak sesi)
+      const count = 2 + Math.floor(Math.random() * 3);
+      for (let k = 0; k < count; k++) {
+        const delay = k * 0.012;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(240 + Math.random() * 480, now + delay);
+        osc.frequency.exponentialRampToValueAtTime(75, now + delay + 0.028);
+
+        gain.gain.setValueAtTime(0.06, now + delay);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + delay + 0.03);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + delay);
+        osc.stop(now + delay + 0.032);
+      }
+    }
+
+    // =========================================================
+    // 9. SİMÜLASYON DURUMU & ETKİLEŞİM
+    // =========================================================
+    let isRunning = true;
+    let clockHz = 5.3; // Orijinal Z3 saati: 5.3 Hz
+    let stepAccum = 0;
+    let programCounter = 0;
+    let activeKeyIdx = 0;
+
+    const ops = ['ADD', 'SUB', 'MUL', 'DIV', 'SQR', 'LOAD', 'STOR'];
+    const regReadout = document.getElementById('reg-readout');
+    const btnToggle = document.getElementById('btn-toggle');
+    const btnSound = document.getElementById('btn-sound');
+    const btnStep = document.getElementById('btn-step');
+    const btnResetHz = document.getElementById('btn-reset-hz');
+    const hzSlider = document.getElementById('hz-slider');
+    const hzVal = document.getElementById('hz-val');
+    const statusText = document.getElementById('status-text');
+
+    function executeClockCycle() {
+      programCounter = (programCounter + 1) % 64;
+      const op = ops[programCounter % ops.length];
+      const val = (Math.sin(programCounter * 0.7) * 8.5).toFixed(5);
+      const exp = (programCounter % 7) - 3;
+      regReadout.innerHTML =
+        `PC: ${String(programCounter).padStart(4, '0')} | OP: ${op}<br/>` +
+        `R1: ${val >= 0 ? '+' : ''}${val} × 2^${exp}`;
+
+      // 1. Röle kontaklarını güncelle (rastgele bir küme çeker ve parlar)
+      for (let i = 0; i < relayContactCoords.length; i++) {
+        const r = relayContactCoords[i];
+        const isSwitching = Math.sin(programCounter * 1.9 + r.phase) > 0.55;
+        contactInstanced.setColorAt(i, isSwitching ? colorActive : colorIdle);
+
+        // Kontak hareketi (hafif ileri-geri çekilme)
+        dummy.position.set(r.x, r.y, r.z + (isSwitching ? 0.008 : 0));
+        dummy.updateMatrix();
+        contactInstanced.setMatrixAt(i, dummy.matrix);
+      }
+      contactInstanced.instanceColor.needsUpdate = true;
+      contactInstanced.instanceMatrix.needsUpdate = true;
+
+      // 2. Ampul Matrisini (Lampenfeld) güncelle
+      for (let i = 0; i < displayBulbs.length; i++) {
+        const bitOn = ((programCounter * 13 + i * 7) % 11) > 4;
+        displayBulbs[i].material.color.setHex(bitOn ? 0xffcf70 : 0x2b2216);
+      }
+
+      // 3. 35mm Film şeridini bir kare ilerlet
+      filmTex.offset.y -= 0.06;
+      upperReel.rotation.z -= 0.14;
+      lowerReel.rotation.z -= 0.14;
+
+      // 4. Rastgele bir konsol tuşu basılı görünsün
+      keys[activeKeyIdx].position.y = 0.035;
+      activeKeyIdx = (programCounter * 5) % keys.length;
+      keys[activeKeyIdx].position.y = 0.025;
+
+      // 5. Ses çal
+      playRelayChorus();
+    }
+
+    btnToggle.addEventListener('click', () => {
+      isRunning = !isRunning;
+      btnToggle.textContent = isRunning ? 'Çalışıyor' : 'Durduruldu';
+      btnToggle.classList.toggle('active', isRunning);
+      btnToggle.classList.toggle('danger', !isRunning);
+      statusText.textContent = isRunning ? 'ÇALIŞIYOR' : 'DURDURULDU';
+    });
+
+    btnSound.addEventListener('click', () => {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      soundEnabled = !soundEnabled;
+      btnSound.textContent = soundEnabled ? 'Ses: Açık' : 'Ses: Kapalı';
+      btnSound.classList.toggle('active', soundEnabled);
+    });
+
+    btnStep.addEventListener('click', () => {
+      if (isRunning) return;
+      drumGroup.rotation.x += Math.PI / 5;
+      executeClockCycle();
+    });
+
+    hzSlider.addEventListener('input', (e) => {
+      clockHz = parseFloat(e.target.value);
+      hzVal.textContent = clockHz.toFixed(1) + ' Hz';
+    });
+
+    btnResetHz.addEventListener('click', () => {
+      clockHz = 5.3;
+      hzSlider.value = '5.3';
+      hzVal.textContent = '5.3 Hz';
+    });
+
+    // Kamera Açıları
+    const cameraPresets = {
+      overview: { pos: [3.2, 2.35, 5.2], target: [0, 1.15, 0] },
+      console: { pos: [-0.25, 1.45, 2.0], target: [-0.25, 0.95, 0.6] },
+      film: { pos: [1.75, 1.45, 1.8], target: [1.05, 1.1, 0.68] },
+      relays: { pos: [-0.95, 1.45, 1.2], target: [-0.95, 1.15, -0.5] },
+      clock: { pos: [0.0, 1.35, 0.85], target: [0.0, 1.12, -0.52] }
+    };
+
+    let camAnim = null;
+    document.querySelectorAll('[data-cam]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const preset = cameraPresets[btn.dataset.cam];
+        if (!preset) return;
+        camAnim = {
+          startPos: camera.position.clone(),
+          endPos: new THREE.Vector3(...preset.pos),
+          startTarget: controls.target.clone(),
+          endTarget: new THREE.Vector3(...preset.target),
+          t: 0
+        };
+      });
+    });
+
+    // =========================================================
+    // 10. ANİMASYON DÖNGÜSÜ
+    // =========================================================
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+
+      if (isRunning) {
+        // Saat tamburu sürekli saat hızıyla orantılı döner
+        drumGroup.rotation.x += dt * clockHz * 0.65;
+
+        stepAccum += dt;
+        const stepInterval = 1.0 / clockHz;
+        if (stepAccum >= stepInterval) {
+          stepAccum -= stepInterval;
+          executeClockCycle();
+        }
+      }
+
+      if (camAnim) {
+        camAnim.t += dt * 2.4;
+        const k = Math.min(camAnim.t, 1);
+        const ease = 1 - Math.pow(1 - k, 3);
+        camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, ease);
+        controls.target.lerpVectors(camAnim.startTarget, camAnim.endTarget, ease);
+        if (k >= 1) camAnim = null;
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // İlk döngüyü başlat
+    executeClockCycle();
+    animate();
+  </script>
+</body>
+</html>

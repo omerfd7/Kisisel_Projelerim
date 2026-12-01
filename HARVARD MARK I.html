@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Harvard Mark I (IBM ASCC) - Three.js 3D Simülasyon</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      overflow: hidden;
+      background: #0d1015;
+      color: #e6e9ef;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    #canvas-container {
+      width: 100vw;
+      height: 100vh;
+      display: block;
+    }
+    /* Üst Bilgi Paneli */
+    .hud-top {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      max-width: 380px;
+      background: rgba(15, 18, 25, 0.82);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 10px;
+      padding: 14px 18px;
+      pointer-events: auto;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+    }
+    .hud-top h1 {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      color: #f3c669;
+      margin-bottom: 4px;
+    }
+    .hud-top p {
+      font-size: 12px;
+      line-height: 1.45;
+      color: #b8c0cc;
+    }
+    .stats {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      gap: 12px;
+      font-size: 11px;
+      color: #8f9bb3;
+    }
+    .stats span b { color: #e6e9ef; }
+
+    /* Sağ Kontrol Paneli */
+    .hud-controls {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      width: 245px;
+      background: rgba(15, 18, 25, 0.82);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+    }
+    .section-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #8f9bb3;
+      margin-bottom: 4px;
+    }
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    button {
+      background: rgba(255, 255, 255, 0.08);
+      color: #e6e9ef;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 6px;
+      padding: 7px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    button:hover {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.3);
+    }
+    button.active {
+      background: #c88d2c;
+      border-color: #f3c669;
+      color: #111;
+      font-weight: 600;
+    }
+    button.danger {
+      background: rgba(210, 60, 60, 0.25);
+      border-color: rgba(230, 80, 80, 0.5);
+    }
+    .slider-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12px;
+    }
+    .slider-wrap input[type="range"] {
+      width: 100%;
+      accent-color: #f3c669;
+    }
+    .cam-buttons {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .cam-buttons button {
+      text-align: left;
+      padding: 6px 10px;
+    }
+    .hint {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 18, 25, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 11px;
+      color: #9aa5b8;
+      pointer-events: none;
+    }
+  </style>
+
+  <!-- Three.js ES Module Import Map -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <div class="hud-top">
+    <h1>HARVARD MARK I (IBM ASCC) — 1944</h1>
+    <p>
+      Howard Aiken tarafından tasarlanan ve IBM tarafından inşa edilen ilk büyük ölçekli
+      elektromekanik bilgisayar. 15.5 metre uzunluğundaki şaside dönen tahrik mili,
+      72 depolama sayacı, röleler ve delikli kağıt bant okuyucular bulunur.
+    </p>
+    <div class="stats">
+      <span>Uzunluk: <b>15.5 m</b></span>
+      <span>Ağırlık: <b>~4.5 Ton</b></span>
+      <span>Durum: <b id="status-text">ÇALIŞIYOR</b></span>
+    </div>
+  </div>
+
+  <div class="hud-controls">
+    <div>
+      <div class="section-title">Makine Kontrolü</div>
+      <div class="btn-row">
+        <button id="btn-toggle" class="active">Çalışıyor</button>
+        <button id="btn-sound">Ses: Kapalı</button>
+      </div>
+    </div>
+
+    <div class="slider-wrap">
+      <div style="display:flex; justify-content:space-between;">
+        <span>Tahrik Hızı (RPM)</span>
+        <span id="speed-val">1.0x</span>
+      </div>
+      <input id="speed-slider" type="range" min="0.1" max="3.0" step="0.1" value="1.0" />
+    </div>
+
+    <div>
+      <div class="section-title">Görünüm</div>
+      <div class="btn-row">
+        <button id="btn-glass">Camlar: Açık</button>
+        <button id="btn-step">Tek Adım</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title">Kamera Açıları</div>
+      <div class="cam-buttons">
+        <button data-cam="overview">Genel Görünüm (15.5m)</button>
+        <button data-cam="counters">Depolama Sayaçları</button>
+        <button data-cam="tape">Delikli Kağıt Okuyucu</button>
+        <button data-cam="typewriters">Çıkış Daktiloları</button>
+        <button data-cam="shaft">Arka Tahrik Mili & Dişliler</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="hint">Sol Tık: Döndür | Sağ Tık: Kaydır | Tekerlek: Yakınlaştır</div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // =========================================================
+    // 1. SAHNE, KAMERA VE RENDERER KURULUMU
+    // =========================================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x101319);
+    scene.fog = new THREE.FogExp2(0x101319, 0.025);
+
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.05, 100);
+    camera.position.set(6.5, 3.2, 11.5);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.target.set(0, 1.25, 0);
+    controls.maxPolarAngle = Math.PI / 2 - 0.01;
+    controls.minDistance = 0.8;
+    controls.maxDistance = 30;
+
+    // =========================================================
+    // 2. IŞIKLANDIRMA & LABORATUVAR ORTAMI
+    // =========================================================
+    const ambientLight = new THREE.AmbientLight(0xdce6f5, 0.55);
+    scene.add(ambientLight);
+
+    const hemiLight = new THREE.HemisphereLight(0xf4f7fb, 0x2c241d, 0.65);
+    scene.add(hemiLight);
+
+    // Tavan floresan/stüdyo ışıkları
+    [-5, 0, 5].forEach((xPos) => {
+      const dirLight = new THREE.DirectionalLight(0xfff4e0, 1.1);
+      dirLight.position.set(xPos, 7, 5);
+      dirLight.castShadow = true;
+      dirLight.shadow.mapSize.set(1024, 1024);
+      dirLight.shadow.camera.near = 1;
+      dirLight.shadow.camera.far = 20;
+      dirLight.shadow.camera.left = -6;
+      dirLight.shadow.camera.right = 6;
+      dirLight.shadow.camera.top = 5;
+      dirLight.shadow.camera.bottom = -5;
+      scene.add(dirLight);
+
+      // Tavan lamba armatürü (görsel)
+      const lamp = new THREE.Mesh(
+        new THREE.BoxGeometry(2.6, 0.06, 0.35),
+        new THREE.MeshBasicMaterial({ color: 0xfff8e7 })
+      );
+      lamp.position.set(xPos, 4.4, 1.5);
+      scene.add(lamp);
+    });
+
+    // İç kabin aydınlatması (sıcak sarı lamba etkisi)
+    [-5, -1.5, 2, 5.5].forEach((xPos) => {
+      const innerLight = new THREE.PointLight(0xffcf87, 1.4, 4.5);
+      innerLight.position.set(xPos, 2.05, 0.15);
+      scene.add(innerLight);
+    });
+
+    // Zemin (1940'lar Harvard laboratuvar karo zemini)
+    function createFloorTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#232830';
+      ctx.fillRect(0, 0, 512, 512);
+      ctx.strokeStyle = '#181c22';
+      ctx.lineWidth = 4;
+      for (let i = 0; i <= 512; i += 64) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(16, 16);
+      return tex;
+    }
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(50, 50),
+      new THREE.MeshStandardMaterial({
+        map: createFloorTexture(),
+        roughness: 0.72,
+        metalness: 0.1
+      })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    // =========================================================
+    // 3. MATERYALLER VE PROSEDÜREL DOKULAR
+    // =========================================================
+    const stainlessMat = new THREE.MeshStandardMaterial({
+      color: 0xcfd5dc,
+      metalness: 0.85,
+      roughness: 0.28
+    });
+
+    const darkFrameMat = new THREE.MeshStandardMaterial({
+      color: 0x22262d,
+      metalness: 0.65,
+      roughness: 0.45
+    });
+
+    const innerChassisMat = new THREE.MeshStandardMaterial({
+      color: 0x353b45,
+      metalness: 0.5,
+      roughness: 0.6
+    });
+
+    const brassMat = new THREE.MeshStandardMaterial({
+      color: 0xd4a84f,
+      metalness: 0.85,
+      roughness: 0.25
+    });
+
+    const copperMat = new THREE.MeshStandardMaterial({
+      color: 0xb86b35,
+      metalness: 0.78,
+      roughness: 0.32
+    });
+
+    const glassMat = new THREE.MeshPhysicalMaterial({
+      color: 0xdff2ff,
+      transparent: true,
+      opacity: 0.22,
+      roughness: 0.08,
+      metalness: 0.05,
+      reflectivity: 0.9
+    });
+
+    // Sayaç tekerleği numaralı dokusu (0-9)
+    function createWheelTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 64;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#ece9df';
+      ctx.fillRect(0, 0, 256, 64);
+      ctx.fillStyle = '#141414';
+      ctx.font = 'bold 20px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (let i = 0; i < 10; i++) {
+        const x = (i + 0.5) * (256 / 10);
+        ctx.fillText(String(i), x, 32);
+        ctx.fillRect(i * (256 / 10), 0, 1.5, 64);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    // Delikli kağıt şerit dokusu
+    function createPaperTapeTexture() {
+      const c = document.createElement('canvas');
+      c.width = 128; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#e8dfc5';
+      ctx.fillRect(0, 0, 128, 512);
+      ctx.fillStyle = '#1b1d21';
+      for (let y = 12; y < 512; y += 16) {
+        // Sprocket deliği
+        ctx.beginPath(); ctx.arc(64, y, 2.5, 0, Math.PI * 2); ctx.fill();
+        // Rastgele veri delikleri
+        for (let col = 0; col < 6; col++) {
+          if (Math.sin(y * 0.7 + col * 2.1) > 0.1) {
+            const x = col < 3 ? 20 + col * 14 : 80 + (col - 3) * 14;
+            ctx.beginPath(); ctx.arc(x, y, 3.8, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(1, 3);
+      return tex;
+    }
+    const tapeTexture = createPaperTapeTexture();
+
+    // =========================================================
+    // 4. HARVARD MARK I ANA ŞASİ & GÖVDE (15.5m x 2.4m x 0.75m)
+    // =========================================================
+    const mark1 = new THREE.Group();
+    scene.add(mark1);
+
+    const TOTAL_LEN = 15.5;
+    const HEIGHT = 2.42;
+    const DEPTH = 0.76;
+    const BAYS = 14;
+    const BAY_W = TOTAL_LEN / BAYS;
+
+    // Alt kaide ve üst paslanmaz çelik taç
+    const basePlinth = new THREE.Mesh(
+      new THREE.BoxGeometry(TOTAL_LEN + 0.1, 0.18, DEPTH + 0.08),
+      darkFrameMat
+    );
+    basePlinth.position.y = 0.09;
+    basePlinth.castShadow = true;
+    basePlinth.receiveShadow = true;
+    mark1.add(basePlinth);
+
+    const topCrown = new THREE.Mesh(
+      new THREE.BoxGeometry(TOTAL_LEN + 0.12, 0.14, DEPTH + 0.1),
+      stainlessMat
+    );
+    topCrown.position.y = HEIGHT - 0.07;
+    topCrown.castShadow = true;
+    mark1.add(topCrown);
+
+    // Üst Tabela: "HARVARD MARK I • IBM AUTOMATIC SEQUENCE CONTROLLED CALCULATOR"
+    function createNameplateTexture() {
+      const c = document.createElement('canvas');
+      c.width = 1024; c.height = 96;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#181b20';
+      ctx.fillRect(0, 0, 1024, 96);
+      ctx.strokeStyle = '#d4a84f';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(4, 4, 1016, 88);
+      ctx.fillStyle = '#f3e5c0';
+      ctx.font = 'bold 34px Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('IBM AUTOMATIC SEQUENCE CONTROLLED CALCULATOR  •  HARVARD MARK I', 512, 48);
+      return new THREE.CanvasTexture(c);
+    }
+    const nameplate = new THREE.Mesh(
+      new THREE.BoxGeometry(4.8, 0.18, 0.04),
+      new THREE.MeshStandardMaterial({ map: createNameplateTexture(), roughness: 0.3, metalness: 0.4 })
+    );
+    nameplate.position.set(0, HEIGHT + 0.08, DEPTH / 2 + 0.02);
+    mark1.add(nameplate);
+
+    // Arka koyu metal duvar (bölmelerin arkası)
+    const backWall = new THREE.Mesh(
+      new THREE.BoxGeometry(TOTAL_LEN - 0.1, HEIGHT - 0.3, 0.05),
+      innerChassisMat
+    );
+    backWall.position.set(0, HEIGHT / 2, -DEPTH / 2 + 0.04);
+    backWall.castShadow = true;
+    backWall.receiveShadow = true;
+    mark1.add(backWall);
+
+    // Sol ve Sağ yan duvarlar
+    [-TOTAL_LEN / 2, TOTAL_LEN / 2].forEach((x) => {
+      const sidePanel = new THREE.Mesh(
+        new THREE.BoxGeometry(0.08, HEIGHT - 0.15, DEPTH),
+        stainlessMat
+      );
+      sidePanel.position.set(x, HEIGHT / 2, 0);
+      sidePanel.castShadow = true;
+      mark1.add(sidePanel);
+    });
+
+    // Dikey paslanmaz çelik sütunlar ve cam bölmeler
+    const glassPanels = [];
+    for (let i = 0; i <= BAYS; i++) {
+      const x = -TOTAL_LEN / 2 + i * BAY_W;
+      const pillar = new THREE.Mesh(
+        new THREE.BoxGeometry(0.065, HEIGHT - 0.22, DEPTH + 0.02),
+        stainlessMat
+      );
+      pillar.position.set(x, HEIGHT / 2, 0);
+      pillar.castShadow = true;
+      mark1.add(pillar);
+
+      if (i < BAYS) {
+        const bayCenter = x + BAY_W / 2;
+
+        // Alt bölme metal kapağı (Constant Switches ve röle kutuları için)
+        const lowerPanel = new THREE.Mesh(
+          new THREE.BoxGeometry(BAY_W - 0.06, 0.72, 0.04),
+          darkFrameMat
+        );
+        lowerPanel.position.set(bayCenter, 0.54, DEPTH / 2 - 0.02);
+        mark1.add(lowerPanel);
+
+        // Orta yatay çelik şerit
+        const midRail = new THREE.Mesh(
+          new THREE.BoxGeometry(BAY_W - 0.05, 0.06, 0.06),
+          stainlessMat
+        );
+        midRail.position.set(bayCenter, 0.92, DEPTH / 2);
+        mark1.add(midRail);
+
+        // Üst cam kapak (içindeki sayaç tekerleklerini gösterir)
+        const glass = new THREE.Mesh(
+          new THREE.BoxGeometry(BAY_W - 0.07, 1.32, 0.015),
+          glassMat
+        );
+        glass.position.set(bayCenter, 1.61, DEPTH / 2 - 0.01);
+        mark1.add(glass);
+        glassPanels.push(glass);
+
+        // İç raf plakaları
+        for (let shelfY of [1.05, 1.48, 1.92]) {
+          const shelf = new THREE.Mesh(
+            new THREE.BoxGeometry(BAY_W - 0.08, 0.025, DEPTH - 0.14),
+            innerChassisMat
+          );
+          shelf.position.set(bayCenter, shelfY, -0.02);
+          mark1.add(shelf);
+        }
+      }
+    }
+
+    // =========================================================
+    // 5. HAREKETLİ PARÇALAR: ANA TAHRİK MİLİ & DİŞLİLER
+    // =========================================================
+    const driveShaftGroup = new THREE.Group();
+    mark1.add(driveShaftGroup);
+
+    // 15 metrelik ana yatay tahrik mili (4HP motor ile döner)
+    const mainShaft = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.032, 0.032, TOTAL_LEN - 0.3, 16),
+      stainlessMat
+    );
+    mainShaft.rotation.z = Math.PI / 2;
+    mainShaft.position.set(0, 1.0, -0.2);
+    driveShaftGroup.add(mainShaft);
+
+    // Arka kısımda görünen ikinci tahrik mili
+    const rearShaft = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.025, 0.025, TOTAL_LEN - 0.4, 14),
+      brassMat
+    );
+    rearShaft.rotation.z = Math.PI / 2;
+    rearShaft.position.set(0, 1.42, -DEPTH / 2 - 0.08);
+    driveShaftGroup.add(rearShaft);
+
+    // Tahrik mili üzerindeki dişli çarklar
+    const gears = [];
+    const gearGeo = new THREE.CylinderGeometry(0.09, 0.09, 0.03, 16);
+    for (let i = 0; i < 24; i++) {
+      const gx = -TOTAL_LEN / 2 + 0.45 + i * 0.63;
+      const gear = new THREE.Mesh(gearGeo, i % 2 === 0 ? brassMat : stainlessMat);
+      gear.rotation.z = Math.PI / 2;
+      gear.position.set(gx, 1.0, -0.2);
+      mark1.add(gear);
+      gears.push(gear);
+
+      // Arka dişli
+      const rearGear = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.065, 0.065, 0.025, 12),
+        brassMat
+      );
+      rearGear.rotation.z = Math.PI / 2;
+      rearGear.position.set(gx, 1.42, -DEPTH / 2 - 0.08);
+      mark1.add(rearGear);
+      gears.push(rearGear);
+    }
+
+    // Sol uçta 4 HP Ana Elektrik Motoru (arkada)
+    const motorGroup = new THREE.Group();
+    motorGroup.position.set(-TOTAL_LEN / 2 + 0.55, 0.55, -DEPTH / 2 - 0.32);
+    const motorBody = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.22, 0.22, 0.55, 20),
+      darkFrameMat
+    );
+    motorBody.rotation.z = Math.PI / 2;
+    motorGroup.add(motorBody);
+    const motorBelt = new THREE.Mesh(
+      new THREE.BoxGeometry(0.05, 0.95, 0.14),
+      new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.9 })
+    );
+    motorBelt.position.set(0.18, 0.42, 0.2);
+    motorBelt.rotation.x = 0.22;
+    motorGroup.add(motorBelt);
+    mark1.add(motorGroup);
+
+    // =========================================================
+    // 6. DEPOLAMA SAYAÇ TEKERLEKLERİ (INSTANCED MESH)
+    // =========================================================
+    // Orta 9 bölmede yüzlerce dönen ondalık sayaç tekerleği
+    const wheelTex = createWheelTexture();
+    const wheelGeo = new THREE.CylinderGeometry(0.036, 0.036, 0.026, 16);
+    wheelGeo.rotateZ(Math.PI / 2); // Tekerleğin yan yüzeyi numaralı olsun
+    const wheelMat = new THREE.MeshStandardMaterial({
+      map: wheelTex,
+      roughness: 0.4,
+      metalness: 0.2
+    });
+
+    const wheelCoords = [];
+    // Bay 2'den Bay 11'e kadar (Sayaç ve Aritmetik Birimler)
+    for (let b = 2; b <= 10; b++) {
+      const bayX = -TOTAL_LEN / 2 + (b + 0.5) * BAY_W;
+      for (let rowY of [1.18, 1.62, 2.04]) {
+        for (let col = -5; col <= 5; col++) {
+          wheelCoords.push({
+            x: bayX + col * 0.082,
+            y: rowY,
+            z: 0.12,
+            speed: (Math.random() > 0.35 ? 1 : 0) * (1 + Math.random() * 4),
+            angle: Math.random() * Math.PI * 2,
+            phase: Math.random() * 10
+          });
+        }
+      }
+    }
+
+    const wheelInstanced = new THREE.InstancedMesh(wheelGeo, wheelMat, wheelCoords.length);
+    mark1.add(wheelInstanced);
+    const dummy = new THREE.Object3D();
+
+    // Her sayaç satırının arkasındaki elektromanyetik röle bobinleri (InstancedMesh)
+    const coilGeo = new THREE.CylinderGeometry(0.018, 0.018, 0.075, 10);
+    coilGeo.rotateX(Math.PI / 2);
+    const coilInstanced = new THREE.InstancedMesh(coilGeo, copperMat, wheelCoords.length);
+    for (let i = 0; i < wheelCoords.length; i++) {
+      dummy.position.set(wheelCoords[i].x, wheelCoords[i].y, -0.02);
+      dummy.rotation.set(0, 0, 0);
+      dummy.updateMatrix();
+      coilInstanced.setMatrixAt(i, dummy.matrix);
+    }
+    mark1.add(coilInstanced);
+
+    // =========================================================
+    // 7. SABİT DEĞER KADRANLARI (60 CONSTANT SWITCHES - ALT KISIM)
+    // =========================================================
+    const dialGeo = new THREE.CylinderGeometry(0.024, 0.028, 0.025, 10);
+    dialGeo.rotateX(Math.PI / 2);
+    const dialCount = 120;
+    const dialInstanced = new THREE.InstancedMesh(dialGeo, stainlessMat, dialCount);
+    let dialIdx = 0;
+    for (let b = 2; b <= 7; b++) {
+      const bayX = -TOTAL_LEN / 2 + (b + 0.5) * BAY_W;
+      for (let r = 0; r < 2; r++) {
+        for (let c = 0; c < 10; c++) {
+          if (dialIdx >= dialCount) break;
+          dummy.position.set(bayX - 0.4 + c * 0.088, 0.42 + r * 0.24, DEPTH / 2 + 0.01);
+          dummy.rotation.set(0, 0, Math.random() * Math.PI);
+          dummy.updateMatrix();
+          dialInstanced.setMatrixAt(dialIdx++, dummy.matrix);
+        }
+      }
+    }
+    mark1.add(dialInstanced);
+
+    // =========================================================
+    // 8. DELİKLİ KAĞIT BANT OKUYUCULAR (SAĞ VE SOL UÇLAR)
+    // =========================================================
+    const tapeReels = [];
+    const tapeMat = new THREE.MeshStandardMaterial({
+      map: tapeTexture,
+      roughness: 0.75,
+      side: THREE.DoubleSide
+    });
+
+    function createTapeReaderBay(bayIndex) {
+      const bayX = -TOTAL_LEN / 2 + (bayIndex + 0.5) * BAY_W;
+      const g = new THREE.Group();
+      g.position.set(bayX, 0, 0);
+
+      // İki adet büyük kağıt şerit makarası (üst ve alt)
+      [-0.24, 0.24].forEach((offsetX) => {
+        for (let yPos of [1.22, 1.98]) {
+          const reel = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.14, 0.14, 0.07, 20),
+            brassMat
+          );
+          reel.rotation.x = Math.PI / 2;
+          reel.position.set(offsetX, yPos, 0.14);
+          g.add(reel);
+          tapeReels.push(reel);
+
+          // Makara merkez mili
+          const hub = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.035, 0.035, 0.09, 12),
+            darkFrameMat
+          );
+          hub.rotation.x = Math.PI / 2;
+          hub.position.set(offsetX, yPos, 0.14);
+          g.add(hub);
+        }
+
+        // Akan delikli kağıt şerit
+        const tapeStrip = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.075, 0.78),
+          tapeMat
+        );
+        tapeStrip.position.set(offsetX, 1.6, 0.18);
+        g.add(tapeStrip);
+
+        // Okuyucu iğne bloğu (ortada)
+        const readerHead = new THREE.Mesh(
+          new THREE.BoxGeometry(0.13, 0.11, 0.09),
+          darkFrameMat
+        );
+        readerHead.position.set(offsetX, 1.6, 0.17);
+        g.add(readerHead);
+      });
+
+      mark1.add(g);
+    }
+
+    // Sol tarafta Sequence Mechanism (Bay 0-1), sağ tarafta Interpolators (Bay 11-12)
+    createTapeReaderBay(0);
+    createTapeReaderBay(1);
+    createTapeReaderBay(11);
+    createTapeReaderBay(12);
+
+    // =========================================================
+    // 9. YANIP SÖNEN İNDİKATÖR LAMBALARI (RÖLE AKTİVİTESİ)
+    // =========================================================
+    const indicatorLights = [];
+    const bulbGeo = new THREE.SphereGeometry(0.012, 8, 8);
+    for (let b = 1; b <= 12; b++) {
+      const bayX = -TOTAL_LEN / 2 + (b + 0.5) * BAY_W;
+      for (let k = 0; k < 4; k++) {
+        const isAmber = Math.random() > 0.35;
+        const mat = new THREE.MeshBasicMaterial({
+          color: isAmber ? 0xffaa33 : 0xff4433
+        });
+        const bulb = new THREE.Mesh(bulbGeo, mat);
+        bulb.position.set(bayX - 0.3 + k * 0.2, 0.85, DEPTH / 2 + 0.015);
+        mark1.add(bulb);
+        indicatorLights.push({
+          mesh: bulb,
+          baseColor: isAmber ? 0xffaa33 : 0xff4433,
+          seed: Math.random() * 100
+        });
+      }
+    }
+
+    // =========================================================
+    // 10. ÖN TARAFTA ÇIKIŞ DAKTİLOLARI VE OPERATÖR MASALARI
+    // =========================================================
+    function createTypewriterDesk(xPos) {
+      const desk = new THREE.Group();
+      desk.position.set(xPos, 0, 1.15);
+
+      // Masa tablası
+      const top = new THREE.Mesh(
+        new THREE.BoxGeometry(0.95, 0.045, 0.62),
+        new THREE.MeshStandardMaterial({ color: 0x5c3e26, roughness: 0.6 })
+      );
+      top.position.y = 0.74;
+      top.castShadow = true;
+      top.receiveShadow = true;
+      desk.add(top);
+
+      // Masa ayakları
+      [[-0.42, -0.25], [0.42, -0.25], [-0.42, 0.25], [0.42, 0.25]].forEach(([lx, lz]) => {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.74, 0.045), darkFrameMat);
+        leg.position.set(lx, 0.37, lz);
+        leg.castShadow = true;
+        desk.add(leg);
+      });
+
+      // IBM Elektrikli Daktilo gövdesi
+      const twBody = new THREE.Mesh(
+        new THREE.BoxGeometry(0.46, 0.16, 0.36),
+        new THREE.MeshStandardMaterial({ color: 0x1c1f24, roughness: 0.4, metalness: 0.3 })
+      );
+      twBody.position.set(0, 0.84, 0);
+      twBody.castShadow = true;
+      desk.add(twBody);
+
+      // Merdane (silindir) ve kağıt rulosu
+      const platen = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.032, 0.032, 0.42, 16),
+        darkFrameMat
+      );
+      platen.rotation.z = Math.PI / 2;
+      platen.position.set(0, 0.94, -0.08);
+      desk.add(platen);
+
+      const paper = new THREE.Mesh(
+        new THREE.BoxGeometry(0.28, 0.22, 0.004),
+        new THREE.MeshStandardMaterial({ color: 0xf4f0e6, roughness: 0.8 })
+      );
+      paper.position.set(0, 1.03, -0.09);
+      paper.rotation.x = -0.15;
+      desk.add(paper);
+
+      // Klavye tuş sıraları
+      const keys = new THREE.Mesh(
+        new THREE.BoxGeometry(0.36, 0.03, 0.14),
+        new THREE.MeshStandardMaterial({ color: 0xdedad0, roughness: 0.5 })
+      );
+      keys.position.set(0, 0.81, 0.14);
+      keys.rotation.x = 0.2;
+      desk.add(keys);
+
+      // Masayı ana makineye bağlayan yer kablo kanalı
+      const cable = new THREE.Mesh(
+        new THREE.BoxGeometry(0.09, 0.025, 0.8),
+        darkFrameMat
+      );
+      cable.position.set(0, 0.012, -0.42);
+      desk.add(cable);
+
+      scene.add(desk);
+      return platen;
+    }
+
+    const tw1 = createTypewriterDesk(4.9);
+    const tw2 = createTypewriterDesk(6.2);
+
+    // =========================================================
+    // 11. WEB AUDIO API İLE MEKANİK SES SENTEZLEYİCİ
+    // =========================================================
+    let audioCtx = null;
+    let soundEnabled = false;
+    let nextTickTime = 0;
+
+    function playMechanicalTick(intensity = 1) {
+      if (!audioCtx || !soundEnabled) return;
+      const now = audioCtx.currentTime;
+
+      // Kısa röle tıklaması (bandpass gürültü patlaması)
+      const bufferSize = audioCtx.sampleRate * 0.025;
+      const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.25));
+      }
+
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = buffer;
+
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = 1100 + Math.random() * 1400;
+      filter.Q.value = 3.5;
+
+      const gain = audioCtx.createGain();
+      gain.gain.value = 0.08 * intensity;
+
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(audioCtx.destination);
+      noise.start(now);
+    }
+
+    // =========================================================
+    // 12. KULLANICI ETKİLEŞİMİ & KAMERA GEÇİŞLERİ
+    // =========================================================
+    let isRunning = true;
+    let speedMultiplier = 1.0;
+    let glassVisible = true;
+    let simTime = 0;
+
+    const btnToggle = document.getElementById('btn-toggle');
+    const btnSound = document.getElementById('btn-sound');
+    const btnGlass = document.getElementById('btn-glass');
+    const btnStep = document.getElementById('btn-step');
+    const speedSlider = document.getElementById('speed-slider');
+    const speedVal = document.getElementById('speed-val');
+    const statusText = document.getElementById('status-text');
+
+    btnToggle.addEventListener('click', () => {
+      isRunning = !isRunning;
+      btnToggle.textContent = isRunning ? 'Çalışıyor' : 'Durduruldu';
+      btnToggle.classList.toggle('active', isRunning);
+      btnToggle.classList.toggle('danger', !isRunning);
+      statusText.textContent = isRunning ? 'ÇALIŞIYOR' : 'DURDURULDU';
+    });
+
+    btnSound.addEventListener('click', () => {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      soundEnabled = !soundEnabled;
+      btnSound.textContent = soundEnabled ? 'Ses: Açık' : 'Ses: Kapalı';
+      btnSound.classList.toggle('active', soundEnabled);
+    });
+
+    btnGlass.addEventListener('click', () => {
+      glassVisible = !glassVisible;
+      glassPanels.forEach((g) => (g.visible = glassVisible));
+      btnGlass.textContent = glassVisible ? 'Camlar: Açık' : 'Camlar: Gizli';
+      btnGlass.classList.toggle('active', !glassVisible);
+    });
+
+    btnStep.addEventListener('click', () => {
+      if (isRunning) return;
+      stepSimulation(0.08);
+      playMechanicalTick(1.4);
+    });
+
+    speedSlider.addEventListener('input', (e) => {
+      speedMultiplier = parseFloat(e.target.value);
+      speedVal.textContent = speedMultiplier.toFixed(1) + 'x';
+    });
+
+    // Kamera presetleri
+    const cameraPresets = {
+      overview: { pos: [6.5, 3.2, 11.5], target: [0, 1.25, 0] },
+      counters: { pos: [0.3, 1.65, 2.35], target: [0.3, 1.55, 0] },
+      tape: { pos: [-6.4, 1.7, 2.1], target: [-6.6, 1.6, 0.1] },
+      typewriters: { pos: [5.6, 1.65, 3.1], target: [5.5, 0.9, 0.9] },
+      shaft: { pos: [-2.5, 1.9, -2.9], target: [0, 1.25, -0.3] }
+    };
+
+    let camAnim = null;
+    document.querySelectorAll('[data-cam]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const preset = cameraPresets[btn.dataset.cam];
+        if (!preset) return;
+        camAnim = {
+          startPos: camera.position.clone(),
+          endPos: new THREE.Vector3(...preset.pos),
+          startTarget: controls.target.clone(),
+          endTarget: new THREE.Vector3(...preset.target),
+          t: 0
+        };
+      });
+    });
+
+    // =========================================================
+    // 13. ANİMASYON DÖNGÜSÜ
+    // =========================================================
+    const clock = new THREE.Clock();
+
+    function stepSimulation(dt) {
+      simTime += dt;
+
+      // 1. Ana tahrik milleri ve dişliler
+      mainShaft.rotation.x += dt * 4.5;
+      rearShaft.rotation.x -= dt * 3.8;
+      for (let i = 0; i < gears.length; i++) {
+        gears[i].rotation.x += dt * (i % 2 === 0 ? 4.5 : -3.8);
+      }
+
+      // 2. Sayaç tekerlekleri (elektromekanik adımlı dönme efekti)
+      for (let i = 0; i < wheelCoords.length; i++) {
+        const w = wheelCoords[i];
+        // Harvard Mark I saniyede ~3 toplama yapardı; kesikli adım hissi
+        const active = Math.sin(simTime * 1.4 + w.phase) > -0.2;
+        if (active) {
+          w.angle += dt * w.speed * 2.2;
+        }
+        dummy.position.set(w.x, w.y, w.z);
+        dummy.rotation.set(w.angle, 0, 0);
+        dummy.updateMatrix();
+        wheelInstanced.setMatrixAt(i, dummy.matrix);
+      }
+      wheelInstanced.instanceMatrix.needsUpdate = true;
+
+      // 3. Delikli kağıt şerit & makaralar
+      tapeTexture.offset.y -= dt * 0.28;
+      tapeReels.forEach((reel, idx) => {
+        reel.rotation.y += dt * (idx % 2 === 0 ? 1.2 : 1.0);
+      });
+
+      // 4. Röle indikatör lambaları
+      for (let i = 0; i < indicatorLights.length; i++) {
+        const l = indicatorLights[i];
+        const on = Math.sin(simTime * 12 + l.seed) > 0.15;
+        l.mesh.material.color.setHex(on ? l.baseColor : 0x221814);
+      }
+
+      // 5. Daktilo merdane titreşimi
+      tw1.position.x = Math.sin(simTime * 18) * 0.008;
+      tw2.position.x = Math.cos(simTime * 14) * 0.006;
+
+      // 6. Ses tıkırtısı tetikleme
+      if (soundEnabled && simTime > nextTickTime) {
+        playMechanicalTick(0.8 + Math.random() * 0.5);
+        nextTickTime = simTime + (0.07 + Math.random() * 0.09);
+      }
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const rawDt = Math.min(clock.getDelta(), 0.05);
+
+      if (isRunning) {
+        stepSimulation(rawDt * speedMultiplier);
+      }
+
+      // Yumuşak kamera geçişi
+      if (camAnim) {
+        camAnim.t += rawDt * 2.2;
+        const k = Math.min(camAnim.t, 1);
+        const ease = 1 - Math.pow(1 - k, 3);
+        camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, ease);
+        controls.target.lerpVectors(camAnim.startTarget, camAnim.endTarget, ease);
+        if (k >= 1) camAnim = null;
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    animate();
+  </script>
+</body>
+</html>
