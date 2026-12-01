@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Three.js - Babbage Analitik Makinesi</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      overflow: hidden;
+      background: #111015;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      color: #f0e6d2;
+    }
+    #ui {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      width: 310px;
+      background: rgba(20, 18, 22, 0.85);
+      border: 1px solid #8c6d32;
+      border-radius: 10px;
+      padding: 16px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+      z-index: 10;
+    }
+    h1 {
+      font-size: 18px;
+      color: #e6c26e;
+      margin-bottom: 4px;
+      letter-spacing: 0.5px;
+    }
+    .subtitle {
+      font-size: 12px;
+      color: #aaa;
+      margin-bottom: 14px;
+      border-bottom: 1px solid rgba(140, 109, 50, 0.4);
+      padding-bottom: 8px;
+    }
+    .control-group {
+      margin-bottom: 12px;
+    }
+    label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      margin-bottom: 4px;
+      color: #d8ccb8;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: #d4af37;
+      cursor: pointer;
+    }
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    button {
+      flex: 1;
+      padding: 8px 10px;
+      background: #2c2519;
+      color: #f0d78c;
+      border: 1px solid #8c6d32;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+    button:hover {
+      background: #463a25;
+      border-color: #d4af37;
+    }
+    button.active {
+      background: #b88b28;
+      color: #141216;
+    }
+    .cam-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .status-box {
+      background: rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(212, 175, 55, 0.3);
+      border-radius: 6px;
+      padding: 10px;
+      font-family: 'Courier New', monospace;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .status-box span {
+      color: #f4d06f;
+      font-weight: bold;
+    }
+    .hint {
+      position: absolute;
+      bottom: 14px;
+      right: 16px;
+      background: rgba(20, 18, 22, 0.75);
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      color: #bbb;
+      border: 1px solid rgba(255,255,255,0.1);
+      pointer-events: none;
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+
+  <div id="ui">
+    <h1>Analitik Makine</h1>
+    <div class="subtitle">Charles Babbage (1837) - Mekanik Bilgisayar</div>
+
+    <div class="btn-row">
+      <button id="toggleBtn" class="active">Duraklat</button>
+      <button id="stepBtn">Adım İlerle</button>
+    </div>
+
+    <div class="control-group">
+      <label>Motor Hızı <span id="speedVal">1.0x</span></label>
+      <input type="range" id="speedSlider" min="0" max="3" step="0.1" value="1">
+    </div>
+
+    <label style="margin-bottom:6px;">Kamera Odakları</label>
+    <div class="cam-grid">
+      <button onclick="focusCamera('overview')">Genel Bakış</button>
+      <button onclick="focusCamera('mill')">Değirmen (CPU)</button>
+      <button onclick="focusCamera('store')">Depo (Bellek)</button>
+      <button onclick="focusCamera('cards')">Delikli Kartlar</button>
+    </div>
+
+    <div class="status-box">
+      <div>Durum: <span id="opState">İŞLENİYOR</span></div>
+      <div>Döngü Sayacı: <span id="cycleCount">0</span></div>
+      <div>Fibonacci (Değirmen): <span id="fibVal">1</span></div>
+      <div>Bellek Kayıt (V1 / V2): <span id="memVal">0 / 1</span></div>
+    </div>
+  </div>
+
+  <div class="hint">Sol Tık: Döndür | Sağ Tık: Kaydır | Tekerlek: Yakınlaştır</div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // --- SAHNE, KAMERA VE RENDERER ---
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x131218);
+    scene.fog = new THREE.FogExp2(0x131218, 0.022);
+
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 150);
+    camera.position.set(14, 10, 16);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    document.body.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.target.set(0, 3.2, 0);
+    controls.maxPolarAngle = Math.PI / 2 - 0.02;
+
+    // --- IŞIKLANDIRMA (Viktorya dönemi sıcak atölye ışığı) ---
+    const ambientLight = new THREE.AmbientLight(0xffe8c2, 0.45);
+    scene.add(ambientLight);
+
+    const keyLight = new THREE.DirectionalLight(0xfff0d6, 2.4);
+    keyLight.position.set(12, 18, 12);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.camera.near = 2;
+    keyLight.shadow.camera.far = 45;
+    keyLight.shadow.camera.left = -12;
+    keyLight.shadow.camera.right = 12;
+    keyLight.shadow.camera.top = 12;
+    keyLight.shadow.camera.bottom = -12;
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0x7aa2ff, 0.9);
+    rimLight.position.set(-14, 10, -10);
+    scene.add(rimLight);
+
+    const warmPoint = new THREE.PointLight(0xff9d47, 1.8, 18);
+    warmPoint.position.set(-3, 5, 5);
+    scene.add(warmPoint);
+
+    // --- PROSEDÜREL DOKULAR ---
+    function createDigitTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 64;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#c89e36';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // İnce kenar çizgileri
+      ctx.strokeStyle = '#705212';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(0, 2, canvas.width, canvas.height - 4);
+
+      ctx.fillStyle = '#1c1508';
+      ctx.font = 'bold 34px Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      const step = canvas.width / 10;
+      for (let i = 0; i < 10; i++) {
+        ctx.fillText(i.toString(), step * i + step / 2, canvas.height / 2 + 2);
+        ctx.beginPath();
+        ctx.moveTo(step * i, 0);
+        ctx.lineTo(step * i, canvas.height);
+        ctx.strokeStyle = 'rgba(70, 50, 10, 0.35)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    function createPunchCardTexture(seed = 0) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256;
+      canvas.height = 128;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#d9c29c';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.strokeStyle = '#8b7355';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(2, 2, canvas.width - 4, canvas.height - 4);
+
+      // Delikler
+      ctx.fillStyle = '#1a1510';
+      const cols = 10;
+      const rows = 4;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const hash = Math.sin((seed + 1) * 12.9898 + r * 78.233 + c * 37.719) * 43758.5453;
+          if ((hash - Math.floor(hash)) > 0.52) {
+            ctx.beginPath();
+            ctx.arc(24 + c * 23, 24 + r * 26, 5.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+      return new THREE.CanvasTexture(canvas);
+    }
+
+    // --- MATERYALLER ---
+    const brassMat = new THREE.MeshStandardMaterial({
+      color: 0xd4af37,
+      metalness: 0.85,
+      roughness: 0.26
+    });
+    const darkBrassMat = new THREE.MeshStandardMaterial({
+      color: 0x9c7a24,
+      metalness: 0.8,
+      roughness: 0.38
+    });
+    const castIronMat = new THREE.MeshStandardMaterial({
+      color: 0x25282c,
+      metalness: 0.65,
+      roughness: 0.55
+    });
+    const steelMat = new THREE.MeshStandardMaterial({
+      color: 0xc2c8d0,
+      metalness: 0.92,
+      roughness: 0.18
+    });
+    const woodMat = new THREE.MeshStandardMaterial({
+      color: 0x4a2511,
+      metalness: 0.08,
+      roughness: 0.65
+    });
+    const digitMat = new THREE.MeshStandardMaterial({
+      map: createDigitTexture(),
+      metalness: 0.72,
+      roughness: 0.32
+    });
+
+    // --- YARDIMCI GEOMETRİ FONKSİYONLARI ---
+    function createGear(radius, teethCount, thickness, material) {
+      const group = new THREE.Group();
+
+      const bodyGeo = new THREE.CylinderGeometry(radius, radius, thickness, 28);
+      const body = new THREE.Mesh(bodyGeo, material);
+      body.castShadow = true;
+      body.receiveShadow = true;
+      group.add(body);
+
+      const toothW = (Math.PI * 2 * radius) / (teethCount * 2.1);
+      const toothH = thickness * 0.92;
+      const toothD = radius * 0.16;
+      const toothGeo = new THREE.BoxGeometry(toothW, toothH, toothD);
+
+      for (let i = 0; i < teethCount; i++) {
+        const angle = (i / teethCount) * Math.PI * 2;
+        const tooth = new THREE.Mesh(toothGeo, material);
+        tooth.position.set(
+          Math.sin(angle) * (radius + toothD * 0.4),
+          0,
+          Math.cos(angle) * (radius + toothD * 0.4)
+        );
+        tooth.rotation.y = angle;
+        tooth.castShadow = true;
+        group.add(tooth);
+      }
+
+      // Merkez göbek
+      const hub = new THREE.Mesh(
+        new THREE.CylinderGeometry(radius * 0.28, radius * 0.28, thickness * 1.4, 16),
+        steelMat
+      );
+      group.add(hub);
+
+      return group;
+    }
+
+    // --- ZEMİN VE ANA İSKELET ---
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(80, 80),
+      new THREE.MeshStandardMaterial({ color: 0x18171c, roughness: 0.85, metalness: 0.1 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    const machineGroup = new THREE.Group();
+    scene.add(machineGroup);
+
+    // Maun Ahşap Kaide
+    const baseWood = new THREE.Mesh(new THREE.BoxGeometry(15, 0.7, 9), woodMat);
+    baseWood.position.y = 0.35;
+    baseWood.castShadow = true;
+    baseWood.receiveShadow = true;
+    machineGroup.add(baseWood);
+
+    // Dökme Demir Alt Plaka
+    const basePlate = new THREE.Mesh(new THREE.BoxGeometry(14.2, 0.25, 8.2), castIronMat);
+    basePlate.position.y = 0.82;
+    basePlate.receiveShadow = true;
+    machineGroup.add(basePlate);
+
+    // Üst Taç Çerçeve & Köşe Sütunları
+    const framePosts = [
+      [-6.5, -3.5], [6.5, -3.5], [-6.5, 3.5], [6.5, 3.5],
+      [0.2, -3.5], [0.2, 3.5]
+    ];
+    framePosts.forEach(([x, z]) => {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 6.2, 16), castIronMat);
+      post.position.set(x, 4.0, z);
+      post.castShadow = true;
+      machineGroup.add(post);
+
+      // Pirinç bilezik süslemeleri
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.18, 16), brassMat);
+      collar.position.set(x, 1.2, z);
+      machineGroup.add(collar);
+    });
+
+    // Üst yatay kirişler
+    const topBeamFront = new THREE.Mesh(new THREE.BoxGeometry(13.6, 0.25, 0.35), castIronMat);
+    topBeamFront.position.set(0, 7.1, 3.5);
+    machineGroup.add(topBeamFront);
+
+    const topBeamBack = topBeamFront.clone();
+    topBeamBack.position.z = -3.5;
+    machineGroup.add(topBeamBack);
+
+    const topCross1 = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.25, 7.4), castIronMat);
+    topCross1.position.set(-6.5, 7.1, 0);
+    machineGroup.add(topCross1);
+
+    const topCross2 = topCross1.clone();
+    topCross2.position.x = 0.2;
+    machineGroup.add(topCross2);
+
+    const topCross3 = topCross1.clone();
+    topCross3.position.x = 6.5;
+    machineGroup.add(topCross3);
+
+    // --- ANİMASYON PARÇA LİSTELERİ ---
+    const numberWheels = [];
+    const horizontalGears = [];
+    const verticalShafts = [];
+    const punchCards = [];
+    const readingPins = [];
+
+    // --- 1. DEĞİRMEN (THE MILL - CPU) ---
+    // Sol tarafta dairesel düzende 6 ana hesaplama sütunu + merkez aktarma sütunu
+    const millCenter = new THREE.Vector3(-3.2, 0.95, 0);
+    const millRadius = 2.1;
+
+    // Merkez dişli sütunu
+    const centerMillShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 6.1, 16), steelMat);
+    centerMillShaft.position.set(millCenter.x, 4.0, millCenter.z);
+    machineGroup.add(centerMillShaft);
+
+    const centralGearStack = [];
+    for (let level = 0; level < 6; level++) {
+      const y = 1.65 + level * 0.85;
+      const cGear = createGear(0.95, 20, 0.22, darkBrassMat);
+      cGear.position.set(millCenter.x, y, millCenter.z);
+      machineGroup.add(cGear);
+      centralGearStack.push({ mesh: cGear, dir: level % 2 === 0 ? 1 : -1, speed: 1.0 });
+    }
+
+    // 6 Dış Değirmen Sütunu (Numaralı Çarklar)
+    for (let i = 0; i < 6; i++) {
+      const angle = (i / 6) * Math.PI * 2;
+      const sx = millCenter.x + Math.cos(angle) * millRadius;
+      const sz = millCenter.z + Math.sin(angle) * millRadius;
+
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 6.0, 12), steelMat);
+      shaft.position.set(sx, 4.0, sz);
+      machineGroup.add(shaft);
+
+      for (let level = 0; level < 6; level++) {
+        const y = 1.65 + level * 0.85;
+        const wheelGroup = new THREE.Group();
+        wheelGroup.position.set(sx, y, sz);
+
+        // Numaralı silindir
+        const numDrum = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.46, 0.46, 0.36, 24, 1, true),
+          digitMat
+        );
+        wheelGroup.add(numDrum);
+
+        // Alt dişli halkası
+        const ringGear = createGear(0.52, 14, 0.14, brassMat);
+        ringGear.position.y = -0.22;
+        wheelGroup.add(ringGear);
+
+        machineGroup.add(wheelGroup);
+        numberWheels.push({
+          mesh: wheelGroup,
+          speed: (0.4 + level * 0.18) * (i % 2 === 0 ? 1 : -1),
+          phase: i * 0.7 + level * 0.3,
+          isMill: true
+        });
+      }
+    }
+
+    // --- 2. DEPO (THE STORE - BELLEK) ---
+    // Sağ tarafta 2x3 düzeninde bellek sütunları
+    const storeBaseX = 2.0;
+    for (let row = 0; row < 2; row++) {
+      for (let col = 0; col < 3; col++) {
+        const sx = storeBaseX + col * 1.65;
+        const sz = (row - 0.5) * 2.4;
+
+        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 6.0, 12), steelMat);
+        shaft.position.set(sx, 4.0, sz);
+        machineGroup.add(shaft);
+
+        for (let level = 0; level < 5; level++) {
+          const y = 1.7 + level * 0.95;
+          const wheelGroup = new THREE.Group();
+          wheelGroup.position.set(sx, y, sz);
+
+          const numDrum = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.42, 0.42, 0.34, 24, 1, true),
+            digitMat
+          );
+          wheelGroup.add(numDrum);
+
+          const gear = createGear(0.48, 12, 0.12, darkBrassMat);
+          gear.position.y = -0.2;
+          wheelGroup.add(gear);
+
+          machineGroup.add(wheelGroup);
+          numberWheels.push({
+            mesh: wheelGroup,
+            speed: (0.25 + col * 0.15) * (level % 2 === 0 ? 1 : -1),
+            phase: col + row * 1.1,
+            isMill: false
+          });
+        }
+      }
+    }
+
+    // Değirmen ile Depo Arası Yatay Aktarma Mili ve Dişliler
+    const busShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 9.5, 14), steelMat);
+    busShaft.rotation.z = Math.PI / 2;
+    busShaft.position.set(0.5, 1.35, 0);
+    machineGroup.add(busShaft);
+
+    const busGear1 = createGear(0.65, 16, 0.2, brassMat);
+    busGear1.rotation.z = Math.PI / 2;
+    busGear1.position.set(-1.1, 1.35, 0);
+    machineGroup.add(busGear1);
+    horizontalGears.push({ mesh: busGear1, axis: 'x', speed: 1.5 });
+
+    const busGear2 = createGear(0.55, 14, 0.2, brassMat);
+    busGear2.rotation.z = Math.PI / 2;
+    busGear2.position.set(2.0, 1.35, 0);
+    machineGroup.add(busGear2);
+    horizontalGears.push({ mesh: busGear2, axis: 'x', speed: 1.5 });
+
+    // --- 3. ANA VOLAN VE KRANK KOLU ---
+    const flywheelGroup = new THREE.Group();
+    flywheelGroup.position.set(-6.9, 2.8, 0);
+
+    // Dış halka
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(1.7, 0.16, 16, 48), castIronMat);
+    rim.rotation.y = Math.PI / 2;
+    rim.castShadow = true;
+    flywheelGroup.add(rim);
+
+    // Pirinç dış şerit
+    const brassRim = new THREE.Mesh(new THREE.TorusGeometry(1.7, 0.06, 12, 48), brassMat);
+    brassRim.rotation.y = Math.PI / 2;
+    brassRim.position.x = -0.13;
+    flywheelGroup.add(brassRim);
+
+    // 6 Jant kolu
+    for (let s = 0; s < 6; s++) {
+      const spoke = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 3.3, 10), castIronMat);
+      spoke.rotation.x = (s / 6) * Math.PI;
+      flywheelGroup.add(spoke);
+    }
+
+    // Krank kolu ve ahşap tutamak
+    const crankArm = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.9, 0.2), brassMat);
+    crankArm.position.set(-0.22, 0.45, 0);
+    flywheelGroup.add(crankArm);
+
+    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.6, 12), woodMat);
+    handle.rotation.z = Math.PI / 2;
+    handle.position.set(-0.5, 0.82, 0);
+    flywheelGroup.add(handle);
+
+    machineGroup.add(flywheelGroup);
+
+    // --- 4. DELİKLİ KART OKUYUCU (JACQUARD KARTLARI) ---
+    const readerGroup = new THREE.Group();
+    readerGroup.position.set(-3.2, 4.4, 4.3);
+    machineGroup.add(readerGroup);
+
+    // Destek kolları
+    const armL = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.25, 1.4), castIronMat);
+    armL.position.set(-1.3, -0.4, -0.5);
+    readerGroup.add(armL);
+    const armR = armL.clone();
+    armR.position.x = 1.3;
+    readerGroup.add(armR);
+
+    // Kare prizma tambur
+    const prism = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 2.4, 4), brassMat);
+    prism.rotation.z = Math.PI / 2;
+    prism.rotation.x = Math.PI / 4;
+    readerGroup.add(prism);
+
+    // Okuma iğneleri (pins)
+    for (let p = 0; p < 8; p++) {
+      const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.7, 8), steelMat);
+      pin.rotation.x = Math.PI / 2;
+      pin.position.set(-0.88 + p * 0.25, 0.15, -0.65);
+      readerGroup.add(pin);
+      readingPins.push({ mesh: pin, offset: p * 0.8 });
+    }
+
+    // Hareketli delikli kart zinciri
+    const cardCount = 6;
+    for (let c = 0; c < cardCount; c++) {
+      const cardMat = new THREE.MeshStandardMaterial({
+        map: createPunchCardTexture(c),
+        roughness: 0.8,
+        side: THREE.DoubleSide
+      });
+      const card = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.95, 0.04), cardMat);
+      card.castShadow = true;
+      readerGroup.add(card);
+      punchCards.push({ mesh: card, index: c });
+    }
+
+    // --- KAMERA ODAKLARI ---
+    let camTargetPos = null;
+    let camLookTarget = null;
+
+    window.focusCamera = function(mode) {
+      if (mode === 'overview') {
+        camTargetPos = new THREE.Vector3(14, 10, 16);
+        camLookTarget = new THREE.Vector3(0, 3.2, 0);
+      } else if (mode === 'mill') {
+        camTargetPos = new THREE.Vector3(-4.5, 5.2, 7.5);
+        camLookTarget = new THREE.Vector3(-3.2, 3.8, 0);
+      } else if (mode === 'store') {
+        camTargetPos = new THREE.Vector3(6.8, 5.2, 7.2);
+        camLookTarget = new THREE.Vector3(3.6, 3.8, 0);
+      } else if (mode === 'cards') {
+        camTargetPos = new THREE.Vector3(-3.2, 5.4, 9.2);
+        camLookTarget = new THREE.Vector3(-3.2, 4.1, 4.3);
+      }
+    };
+
+    // --- KULLANICI ARAYÜZÜ MANTIĞI ---
+    let isRunning = true;
+    let speedMultiplier = 1.0;
+    let machineTime = 0;
+    let lastCycle = -1;
+
+    // Basit Fibonacci hesaplama durumu
+    let fibA = 0;
+    let fibB = 1;
+
+    const toggleBtn = document.getElementById('toggleBtn');
+    const stepBtn = document.getElementById('stepBtn');
+    const speedSlider = document.getElementById('speedSlider');
+    const speedVal = document.getElementById('speedVal');
+
+    toggleBtn.addEventListener('click', () => {
+      isRunning = !isRunning;
+      toggleBtn.textContent = isRunning ? 'Duraklat' : 'Çalıştır';
+      toggleBtn.classList.toggle('active', isRunning);
+      document.getElementById('opState').textContent = isRunning ? 'İŞLENİYOR' : 'DURAKLATILDI';
+    });
+
+    stepBtn.addEventListener('click', () => {
+      isRunning = false;
+      toggleBtn.textContent = 'Çalıştır';
+      toggleBtn.classList.remove('active');
+      document.getElementById('opState').textContent = 'ADIM MODU';
+      advanceMachine(0.25);
+    });
+
+    speedSlider.addEventListener('input', (e) => {
+      speedMultiplier = parseFloat(e.target.value);
+      speedVal.textContent = speedMultiplier.toFixed(1) + 'x';
+    });
+
+    // --- MEKANİK HAREKET GÜNCELLEME ---
+    function advanceMachine(dt) {
+      machineTime += dt;
+
+      // Volan dönüşü
+      flywheelGroup.rotation.x += dt * 1.8;
+
+      // Merkez değirmen dişlileri
+      centralGearStack.forEach(item => {
+        item.mesh.rotation.y += dt * item.dir * item.speed * 1.4;
+      });
+
+      // Numaralı çarklar
+      numberWheels.forEach(w => {
+        // Değirmen çarkları hızlı, depo çarkları kademeli hareket eder
+        const pulse = w.isMill ? 1.0 : Math.max(0.15, Math.sin(machineTime * 1.5 + w.phase));
+        w.mesh.rotation.y += dt * w.speed * pulse;
+      });
+
+      // Yatay aktarma dişlileri
+      horizontalGears.forEach(g => {
+        g.mesh.rotation[g.axis] += dt * g.speed;
+      });
+
+      // Delikli kart prizması ve şeridi
+      prism.rotation.x = Math.PI / 4 + machineTime * 0.9;
+
+      punchCards.forEach(c => {
+        const loopPos = ((machineTime * 0.8 + c.index * 1.1) % (cardCount * 1.1));
+        const yOffset = 1.6 - loopPos * 0.85;
+        c.mesh.position.set(0, yOffset, 0.55 + Math.sin(loopPos * 0.5) * 0.08);
+        c.mesh.rotation.x = Math.sin(loopPos * 0.6) * 0.12;
+      });
+
+      // Okuma iğneleri ileri-geri hareketi
+      readingPins.forEach(p => {
+        p.mesh.position.z = -0.65 + Math.sin(machineTime * 4.5 + p.offset) * 0.14;
+      });
+
+      // Her tam döngüde mekanik Fibonacci sayacını güncelle
+      const currentCycle = Math.floor(machineTime / 2.2);
+      if (currentCycle > lastCycle) {
+        lastCycle = currentCycle;
+        if (currentCycle > 0) {
+          const next = fibA + fibB;
+          fibA = fibB;
+          fibB = next;
+          if (fibB > 999999) { fibA = 0; fibB = 1; }
+        }
+        document.getElementById('cycleCount').textContent = currentCycle;
+        document.getElementById('fibVal').textContent = fibB;
+        document.getElementById('memVal').textContent = `${fibA} / ${fibB}`;
+      }
+    }
+
+    // --- ANA DÖNGÜ ---
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const rawDt = Math.min(clock.getDelta(), 0.05);
+
+      if (isRunning) {
+        advanceMachine(rawDt * speedMultiplier);
+      }
+
+      // Yumuşak kamera geçişi
+      if (camTargetPos && camLookTarget) {
+        camera.position.lerp(camTargetPos, 0.06);
+        controls.target.lerp(camLookTarget, 0.06);
+        if (camera.position.distanceTo(camTargetPos) < 0.08) {
+          camTargetPos = null;
+          camLookTarget = null;
+        }
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    animate();
+  </script>
+</body>
+</html>
