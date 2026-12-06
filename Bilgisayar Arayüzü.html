@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WebOS Masaüstü Arayüzü</title>
+  <style>
+    :root {
+      --bg-wallpaper: linear-gradient(135deg, #0f172a 0%, #1e1b4b 35%, #312e81 70%, #0ea5e9 100%);
+      --glass-border: rgba(255, 255, 255, 0.14);
+      --window-bg: rgba(24, 28, 42, 0.92);
+      --window-header: rgba(35, 41, 60, 0.95);
+      --accent: #38bdf8;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --hover-bg: rgba(255, 255, 255, 0.1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body, html {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-wallpaper);
+      background-size: cover;
+      background-position: center;
+      color: var(--text-main);
+    }
+
+    /* Masaüstü Alanı */
+    #desktop {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      flex-wrap: wrap;
+      align-content: flex-start;
+      gap: 14px;
+    }
+
+    /* Masaüstü İkonu */
+    .desktop-icon {
+      width: 84px;
+      padding: 10px 6px;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      text-align: center;
+      border: 1px solid transparent;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .desktop-icon:hover {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.15);
+    }
+
+    .desktop-icon.selected {
+      background: rgba(56, 189, 248, 0.25);
+      border-color: rgba(56, 189, 248, 0.6);
+    }
+
+    .desktop-icon .icon-emoji {
+      font-size: 34px;
+      filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.4));
+    }
+
+    .desktop-icon span {
+      font-size: 12px;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+      word-break: break-word;
+      line-height: 1.2;
+    }
+
+    /* Pencere */
+    .window {
+      position: absolute;
+      min-width: 320px;
+      min-height: 220px;
+      background: var(--window-bg);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      animation: popIn 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.94); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .window.maximized {
+      top: 0 !important;
+      left: 0 !important;
+      width: 100% !important;
+      height: 100% !important;
+      border-radius: 0;
+    }
+
+    .window.minimized {
+      display: none;
+    }
+
+    .window-header {
+      height: 38px;
+      background: var(--window-header);
+      border-bottom: 1px solid var(--glass-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      cursor: grab;
+    }
+
+    .window-header:active {
+      cursor: grabbing;
+    }
+
+    .window-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .window-controls {
+      display: flex;
+      gap: 8px;
+    }
+
+    .win-btn {
+      width: 28px;
+      height: 24px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-main);
+      font-size: 13px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s;
+    }
+
+    .win-btn:hover { background: var(--hover-bg); }
+    .win-btn.close:hover { background: #ef4444; color: white; }
+
+    .window-content {
+      flex: 1;
+      overflow: auto;
+      position: relative;
+      user-select: text;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Bilgisayarım Üst Yol ve İşlem Çubuğu */
+    .path-bar {
+      height: 40px;
+      padding: 0 12px;
+      background: rgba(0, 0, 0, 0.22);
+      border-bottom: 1px solid var(--glass-border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .back-btn, .action-btn {
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--glass-border);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-main);
+      font-size: 12px;
+      cursor: pointer;
+      transition: background 0.12s;
+      white-space: nowrap;
+    }
+
+    .back-btn:hover:not(:disabled), .action-btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .back-btn:disabled, .action-btn:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+
+    .action-btn.danger:hover:not(:disabled) {
+      background: rgba(239, 68, 68, 0.25);
+      border-color: rgba(239, 68, 68, 0.5);
+      color: #fecaca;
+    }
+
+    .path-text {
+      flex: 1;
+      min-width: 0;
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .path-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    /* Bilgisayarım / Dosya Listesi */
+    .files-list {
+      width: 100%;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+    }
+
+    .file-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+      border: 1px solid transparent;
+      transition: background 0.12s, border-color 0.12s;
+    }
+
+    .file-row:hover {
+      background: var(--hover-bg);
+    }
+
+    .file-row.selected {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+
+    .file-row.creating {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(56, 189, 248, 0.5);
+      cursor: default;
+    }
+
+    .file-name {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .file-name .icon {
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .file-name span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .row-del-btn {
+      width: 26px;
+      height: 24px;
+      border: none;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 13px;
+      cursor: pointer;
+      opacity: 0.45;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: opacity 0.12s, background 0.12s, color 0.12s;
+    }
+
+    .file-row:hover .row-del-btn {
+      opacity: 1;
+    }
+
+    .row-del-btn:hover {
+      background: rgba(239, 68, 68, 0.25);
+      color: #fca5a5;
+    }
+
+    .inline-name-input {
+      flex: 1;
+      min-width: 0;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--glass-border);
+      border-radius: 4px;
+      padding: 4px 8px;
+      color: var(--text-main);
+      font-size: 13px;
+      outline: none;
+      user-select: text;
+    }
+
+    .inline-name-input:focus {
+      border-color: var(--accent);
+    }
+
+    .inline-btns {
+      display: flex;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .inline-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 4px;
+      border: 1px solid var(--glass-border);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-main);
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .inline-btn:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .empty-folder {
+      color: var(--text-muted);
+      font-size: 13px;
+      padding: 20px 12px;
+    }
+
+    /* Metin Dosyası Düzenleyici */
+    .text-bar {
+      height: 36px;
+      background: rgba(0, 0, 0, 0.25);
+      display: flex;
+      align-items: center;
+      padding: 0 10px;
+      gap: 8px;
+      border-bottom: 1px solid var(--glass-border);
+      flex-shrink: 0;
+    }
+
+    .mini-btn {
+      padding: 4px 10px;
+      border-radius: 5px;
+      border: 1px solid var(--glass-border);
+      background: rgba(255, 255, 255, 0.08);
+      color: white;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .mini-btn:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .text-editor {
+      width: 100%;
+      flex: 1;
+      background: rgba(15, 23, 42, 0.6);
+      color: #e2e8f0;
+      border: none;
+      padding: 14px;
+      resize: none;
+      outline: none;
+      font-family: "Consolas", monospace;
+      font-size: 14px;
+      line-height: 1.5;
+      user-select: text;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Masaüstü -->
+  <div id="desktop"></div>
+
+  <script>
+    const fileSystem = {
+      name: 'Bilgisayarım',
+      type: 'folder',
+      children: [
+        {
+          name: 'Projeler',
+          type: 'folder',
+          children: [
+            {
+              name: 'Arşiv',
+              type: 'folder',
+              children: [
+                {
+                  name: 'eski_not.txt',
+                  type: 'text',
+                  content: 'Arşiv klasöründeki metin dosyası.'
+                }
+              ]
+            },
+            {
+              name: 'proje_notu.txt',
+              type: 'text',
+              content: 'Projeler klasörü içindeki metin dosyası.\n\n- Arayüz tasarımı\n- Dosya yönetimi'
+            }
+          ]
+        },
+        {
+          name: 'notlar.txt',
+          type: 'text',
+          content: 'Merhaba!\nBu metin dosyasını düzenleyip kaydedebilirsiniz.'
+        }
+      ]
+    };
+
+    const desktopItems = [
+      { id: 'computer', name: 'Bilgisayarım', icon: '💻' }
+    ];
+
+    let openWindows = [];
+    let zIndexCounter = 100;
+
+    const desktopEl = document.getElementById('desktop');
+
+    // Masaüstü İkonunu Çiz
+    function renderDesktopIcons() {
+      desktopEl.querySelectorAll('.desktop-icon').forEach(el => el.remove());
+      desktopItems.forEach((item) => {
+        const icon = document.createElement('div');
+        icon.className = 'desktop-icon';
+        icon.innerHTML = `<div class="icon-emoji">${item.icon}</div><span>${item.name}</span>`;
+
+        icon.addEventListener('click', (e) => {
+          e.stopPropagation();
+          document.querySelectorAll('.desktop-icon').forEach(i => i.classList.remove('selected'));
+          icon.classList.add('selected');
+        });
+
+        icon.addEventListener('dblclick', () => {
+          openComputerWindow();
+        });
+
+        desktopEl.appendChild(icon);
+      });
+    }
+
+    // Genel Pencere Oluşturucu
+    function createWindow({ key, title, icon, width, height, contentHTML }) {
+      const existing = openWindows.find(w => w.key === key);
+      if (existing) {
+        if (existing.el.classList.contains('minimized')) {
+          existing.el.classList.remove('minimized');
+        }
+        focusWindow(existing.id);
+        return existing;
+      }
+
+      const winId = 'win-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
+      const offset = (openWindows.length % 6) * 28;
+
+      const winEl = document.createElement('div');
+      winEl.className = 'window';
+      winEl.id = winId;
+      winEl.style.width = width + 'px';
+      winEl.style.height = height + 'px';
+      winEl.style.left = (120 + offset) + 'px';
+      winEl.style.top = (60 + offset) + 'px';
+      winEl.style.zIndex = ++zIndexCounter;
+
+      winEl.innerHTML = `
+        <div class="window-header">
+          <div class="window-title"><span>${icon}</span><span>${title}</span></div>
+          <div class="window-controls">
+            <button class="win-btn min" title="Küçült">─</button>
+            <button class="win-btn max" title="Ekranı Kapla">□</button>
+            <button class="win-btn close" title="Kapat">✕</button>
+          </div>
+        </div>
+        <div class="window-content">${contentHTML}</div>
+      `;
+
+      desktopEl.appendChild(winEl);
+
+      const winObj = { id: winId, key, el: winEl };
+      openWindows.push(winObj);
+
+      winEl.addEventListener('mousedown', () => focusWindow(winId));
+      winEl.querySelector('.min').onclick = (e) => {
+        e.stopPropagation();
+        winEl.classList.add('minimized');
+      };
+      winEl.querySelector('.max').onclick = (e) => {
+        e.stopPropagation();
+        winEl.classList.toggle('maximized');
+      };
+      winEl.querySelector('.close').onclick = (e) => {
+        e.stopPropagation();
+        winEl.remove();
+        openWindows = openWindows.filter(w => w.id !== winId);
+      };
+
+      makeDraggable(winEl, winEl.querySelector('.window-header'));
+      focusWindow(winId);
+      return winObj;
+    }
+
+    // Bilgisayarım Penceresini Aç
+    function openComputerWindow() {
+      const existing = openWindows.find(w => w.key === 'computer');
+      if (existing) {
+        if (existing.el.classList.contains('minimized')) {
+          existing.el.classList.remove('minimized');
+        }
+        focusWindow(existing.id);
+        return;
+      }
+
+      const winObj = createWindow({
+        key: 'computer',
+        title: 'Bilgisayarım',
+        icon: '💻',
+        width: 560,
+        height: 380,
+        contentHTML: `
+          <div class="path-bar">
+            <button class="back-btn" id="folder-back-btn">← Geri</button>
+            <div class="path-text" id="folder-path-text">Bilgisayarım</div>
+            <div class="path-actions">
+              <button class="action-btn" id="add-folder-btn">+ Klasör</button>
+              <button class="action-btn" id="add-text-btn">+ Metin Belgesi</button>
+              <button class="action-btn danger" id="delete-item-btn" disabled>🗑️ Sil</button>
+            </div>
+          </div>
+          <div class="files-list" id="files-list"></div>
+        `
+      });
+
+      const pathStack = [fileSystem];
+      let selectedEntry = null;
+
+      const backBtn = winObj.el.querySelector('#folder-back-btn');
+      const pathTextEl = winObj.el.querySelector('#folder-path-text');
+      const addFolderBtn = winObj.el.querySelector('#add-folder-btn');
+      const addTextBtn = winObj.el.querySelector('#add-text-btn');
+      const deleteBtn = winObj.el.querySelector('#delete-item-btn');
+      const listEl = winObj.el.querySelector('#files-list');
+
+      function getUniqueName(baseName, ext = '') {
+        const currentFolder = pathStack[pathStack.length - 1];
+        const existingNames = new Set((currentFolder.children || []).map(c => c.name.toLowerCase()));
+        let candidate = baseName + ext;
+        let counter = 2;
+        while (existingNames.has(candidate.toLowerCase())) {
+          candidate = `${baseName} (${counter++})${ext}`;
+        }
+        return candidate;
+      }
+
+      function deleteEntry(entry) {
+        if (!entry) return;
+        const currentFolder = pathStack[pathStack.length - 1];
+        const idx = currentFolder.children.indexOf(entry);
+        if (idx === -1) return;
+
+        const itemPath = [...pathStack.map(p => p.name), entry.name].join('/');
+        openWindows = openWindows.filter(w => {
+          if (w.key === 'text:' + itemPath || w.key.startsWith('text:' + itemPath + '/')) {
+            w.el.remove();
+            return false;
+          }
+          return true;
+        });
+
+        currentFolder.children.splice(idx, 1);
+        renderFolder();
+      }
+
+      function renderFolder() {
+        const currentFolder = pathStack[pathStack.length - 1];
+        selectedEntry = null;
+        deleteBtn.disabled = true;
+        backBtn.disabled = pathStack.length <= 1;
+        pathTextEl.textContent = pathStack.map(p => p.name).join(' / ');
+        listEl.innerHTML = '';
+
+        if (!currentFolder.children || currentFolder.children.length === 0) {
+          listEl.innerHTML = `<div class="empty-folder">Bu klasör boş.</div>`;
+          return;
+        }
+
+        currentFolder.children.forEach((entry) => {
+          const row = document.createElement('div');
+          row.className = 'file-row';
+          const icon = entry.type === 'folder' ? '📁' : '📄';
+          row.innerHTML = `
+            <div class="file-name"><span class="icon">${icon}</span><span>${entry.name}</span></div>
+            <button class="row-del-btn" title="Sil">🗑️</button>
+          `;
+
+          row.addEventListener('click', (e) => {
+            e.stopPropagation();
+            listEl.querySelectorAll('.file-row').forEach(r => r.classList.remove('selected'));
+            row.classList.add('selected');
+            selectedEntry = entry;
+            deleteBtn.disabled = false;
+          });
+
+          row.addEventListener('dblclick', () => {
+            if (entry.type === 'folder') {
+              pathStack.push(entry);
+              renderFolder();
+            } else if (entry.type === 'text') {
+              const filePath = [...pathStack.map(p => p.name), entry.name].join('/');
+              openTextFileWindow(entry, filePath);
+            }
+          });
+
+          const rowDelBtn = row.querySelector('.row-del-btn');
+          rowDelBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            deleteEntry(entry);
+          });
+          rowDelBtn.addEventListener('dblclick', (e) => e.stopPropagation());
+
+          listEl.appendChild(row);
+        });
+      }
+
+      function startCreateItem(type) {
+        renderFolder();
+        const emptyMsg = listEl.querySelector('.empty-folder');
+        if (emptyMsg) emptyMsg.remove();
+
+        const currentFolder = pathStack[pathStack.length - 1];
+        const defaultName = type === 'folder'
+          ? getUniqueName('Yeni Klasör')
+          : getUniqueName('yeni_belge', '.txt');
+
+        const row = document.createElement('div');
+        row.className = 'file-row creating';
+        row.innerHTML = `
+          <div class="file-name">
+            <span class="icon">${type === 'folder' ? '📁' : '📄'}</span>
+            <input type="text" class="inline-name-input" value="${defaultName}" />
+          </div>
+          <div class="inline-btns">
+            <button class="inline-btn" id="confirm-create" title="Oluştur">✓</button>
+            <button class="inline-btn" id="cancel-create" title="İptal">✕</button>
+          </div>
+        `;
+
+        listEl.prepend(row);
+
+        const input = row.querySelector('.inline-name-input');
+        input.focus();
+        input.select();
+
+        function confirm() {
+          let rawName = input.value.trim();
+          if (!rawName) {
+            renderFolder();
+            return;
+          }
+
+          if (type === 'text') {
+            if (!rawName.toLowerCase().endsWith('.txt')) {
+              rawName += '.txt';
+            }
+            const base = rawName.slice(0, -4);
+            const finalName = getUniqueName(base, '.txt');
+            currentFolder.children.push({ name: finalName, type: 'text', content: '' });
+          } else {
+            const finalName = getUniqueName(rawName);
+            currentFolder.children.push({ name: finalName, type: 'folder', children: [] });
+          }
+
+          renderFolder();
+        }
+
+        row.querySelector('#confirm-create').onclick = confirm;
+        row.querySelector('#cancel-create').onclick = renderFolder;
+
+        input.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            confirm();
+          } else if (e.key === 'Escape') {
+            e.preventDefault();
+            renderFolder();
+          }
+        });
+      }
+
+      listEl.addEventListener('click', () => {
+        listEl.querySelectorAll('.file-row').forEach(r => r.classList.remove('selected'));
+        selectedEntry = null;
+        deleteBtn.disabled = true;
+      });
+
+      addFolderBtn.onclick = () => startCreateItem('folder');
+      addTextBtn.onclick = () => startCreateItem('text');
+      deleteBtn.onclick = () => deleteEntry(selectedEntry);
+
+      winObj.el.addEventListener('keydown', (e) => {
+        if (e.key === 'Delete' && selectedEntry && document.activeElement.tagName !== 'INPUT') {
+          deleteEntry(selectedEntry);
+        }
+      });
+
+      backBtn.onclick = () => {
+        if (pathStack.length > 1) {
+          pathStack.pop();
+          renderFolder();
+        }
+      };
+
+      renderFolder();
+    }
+
+    // Metin Dosyası Penceresini Aç
+    function openTextFileWindow(fileNode, filePath) {
+      const key = 'text:' + filePath;
+      const existing = openWindows.find(w => w.key === key);
+      if (existing) {
+        if (existing.el.classList.contains('minimized')) {
+          existing.el.classList.remove('minimized');
+        }
+        focusWindow(existing.id);
+        return;
+      }
+
+      const winObj = createWindow({
+        key,
+        title: fileNode.name,
+        icon: '📄',
+        width: 460,
+        height: 340,
+        contentHTML: `
+          <div class="text-bar">
+            <button class="mini-btn" id="save-file-btn">💾 Kaydet</button>
+            <span id="save-status" style="font-size:11px; color:#94a3b8; margin-left:auto;"></span>
+          </div>
+          <textarea class="text-editor" id="text-editor"></textarea>
+        `
+      });
+
+      const editor = winObj.el.querySelector('#text-editor');
+      const saveBtn = winObj.el.querySelector('#save-file-btn');
+      const statusEl = winObj.el.querySelector('#save-status');
+
+      editor.value = fileNode.content || '';
+
+      function saveFile() {
+        fileNode.content = editor.value;
+        statusEl.textContent = 'Kaydedildi ✓';
+        setTimeout(() => { statusEl.textContent = ''; }, 2000);
+      }
+
+      saveBtn.onclick = saveFile;
+      editor.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+          e.preventDefault();
+          saveFile();
+        }
+      });
+    }
+
+    function focusWindow(winId) {
+      openWindows.forEach(w => {
+        if (w.id === winId) {
+          w.el.style.zIndex = ++zIndexCounter;
+        }
+      });
+    }
+
+    // Sürükle Bırak
+    function makeDraggable(winEl, headerEl) {
+      let isDragging = false, startX, startY, origX, origY;
+
+      headerEl.addEventListener('mousedown', (e) => {
+        if (e.target.closest('.win-btn') || winEl.classList.contains('maximized')) return;
+        isDragging = true;
+        startX = e.clientX;
+        startY = e.clientY;
+        origX = winEl.offsetLeft;
+        origY = winEl.offsetTop;
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        winEl.style.left = (origX + dx) + 'px';
+        winEl.style.top = Math.max(0, origY + dy) + 'px';
+      });
+
+      window.addEventListener('mouseup', () => { isDragging = false; });
+    }
+
+    desktopEl.addEventListener('click', () => {
+      document.querySelectorAll('.desktop-icon').forEach(i => i.classList.remove('selected'));
+    });
+
+    renderDesktopIcons();
+  </script>
+</body>
+</html>
