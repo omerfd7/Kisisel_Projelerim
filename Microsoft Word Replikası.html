@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Belge1 - Word</title>
+<style>
+  :root {
+    --word-blue: #2b579a;
+    --word-blue-dark: #1e3f73;
+    --word-blue-light: #e8eff8;
+    --bg-ribbon: #f3f2f1;
+    --bg-workspace: #e6e6e6;
+    --border-color: #d2d0ce;
+    --text-main: #252423;
+    --text-muted: #605e5c;
+    --hover-bg: #edebe9;
+    --active-bg: #deecf9;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    color: var(--text-main);
+    background: var(--bg-workspace);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  /* ===== ÜST BAŞLIK ÇUBUĞU (TITLE BAR) ===== */
+  .title-bar {
+    background: var(--word-blue);
+    color: #fff;
+    height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+
+  .title-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .word-logo {
+    background: #fff;
+    color: var(--word-blue);
+    font-weight: 800;
+    width: 22px;
+    height: 22px;
+    border-radius: 3px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+  }
+
+  .qat-btn {
+    background: transparent;
+    border: none;
+    color: rgba(255,255,255,0.9);
+    cursor: pointer;
+    padding: 4px 6px;
+    border-radius: 3px;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+  }
+
+  .qat-btn:hover {
+    background: rgba(255,255,255,0.15);
+  }
+
+  .doc-title-input {
+    background: transparent;
+    border: 1px solid transparent;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 500;
+    text-align: center;
+    padding: 3px 8px;
+    border-radius: 3px;
+    width: 220px;
+    outline: none;
+  }
+
+  .doc-title-input:hover, .doc-title-input:focus {
+    background: rgba(255,255,255,0.15);
+    border-color: rgba(255,255,255,0.3);
+  }
+
+  .title-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+  }
+
+  .share-btn {
+    background: rgba(255,255,255,0.18);
+    border: 1px solid rgba(255,255,255,0.3);
+    color: #fff;
+    padding: 4px 12px;
+    border-radius: 3px;
+    cursor: pointer;
+    font-size: 12px;
+  }
+  .share-btn:hover { background: rgba(255,255,255,0.28); }
+
+  /* ===== ŞERİT SEKMELERİ (RIBBON TABS) ===== */
+  .ribbon-tabs {
+    background: var(--word-blue);
+    display: flex;
+    align-items: flex-end;
+    padding: 0 12px;
+    gap: 2px;
+    height: 30px;
+  }
+
+  .tab-btn {
+    background: transparent;
+    border: none;
+    color: rgba(255,255,255,0.9);
+    padding: 6px 14px;
+    font-size: 13px;
+    cursor: pointer;
+    border-top-left-radius: 3px;
+    border-top-right-radius: 3px;
+    transition: background 0.12s;
+  }
+
+  .tab-btn:hover {
+    background: rgba(255,255,255,0.12);
+  }
+
+  .tab-btn.active {
+    background: var(--bg-ribbon);
+    color: var(--word-blue);
+    font-weight: 600;
+  }
+
+  .tab-btn.file-tab {
+    background: rgba(0,0,0,0.15);
+    margin-right: 4px;
+  }
+  .tab-btn.file-tab:hover {
+    background: rgba(0,0,0,0.28);
+  }
+
+  /* ===== ŞERİT İÇERİĞİ (RIBBON TOOLBAR) ===== */
+  .ribbon-content {
+    background: var(--bg-ribbon);
+    border-bottom: 1px solid var(--border-color);
+    padding: 6px 12px;
+    min-height: 86px;
+    display: flex;
+    align-items: stretch;
+    overflow-x: auto;
+  }
+
+  .ribbon-panel {
+    display: none;
+    align-items: stretch;
+    gap: 4px;
+    width: 100%;
+  }
+
+  .ribbon-panel.active {
+    display: flex;
+  }
+
+  .ribbon-group {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 2px 10px;
+    border-right: 1px solid var(--border-color);
+  }
+
+  .ribbon-group:last-child {
+    border-right: none;
+  }
+
+  .group-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    justify-content: center;
+    flex: 1;
+  }
+
+  .control-row {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+  }
+
+  .group-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    text-align: center;
+    margin-top: 3px;
+  }
+
+  .tool-btn {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 3px;
+    padding: 4px 6px;
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--text-main);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: 26px;
+    height: 26px;
+  }
+
+  .tool-btn:hover {
+    background: var(--hover-bg);
+    border-color: #d2d0ce;
+  }
+
+  .tool-btn.active {
+    background: var(--active-bg);
+    border-color: #93c4ee;
+    color: var(--word-blue);
+  }
+
+  .tool-btn.large {
+    flex-direction: column;
+    height: 54px;
+    padding: 4px 10px;
+    font-size: 12px;
+    gap: 3px;
+  }
+
+  .tool-btn.large span.icon {
+    font-size: 18px;
+  }
+
+  .tool-select {
+    height: 24px;
+    border: 1px solid var(--border-color);
+    border-radius: 2px;
+    background: #fff;
+    padding: 0 4px;
+    font-size: 12px;
+    color: var(--text-main);
+    outline: none;
+  }
+
+  .color-picker-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .color-input {
+    width: 22px;
+    height: 22px;
+    border: 1px solid var(--border-color);
+    padding: 0;
+    background: none;
+    cursor: pointer;
+    border-radius: 2px;
+  }
+
+  .style-card {
+    background: #fff;
+    border: 1px solid var(--border-color);
+    border-radius: 3px;
+    padding: 4px 10px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 52px;
+    min-width: 68px;
+  }
+  .style-card:hover {
+    border-color: var(--word-blue);
+    background: var(--word-blue-light);
+  }
+  .style-card span.preview {
+    font-size: 14px;
+    line-height: 1.1;
+  }
+  .style-card span.name {
+    font-size: 10px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  /* ===== CETVEL (RULER) ===== */
+  .ruler-container {
+    background: #f3f2f1;
+    border-bottom: 1px solid var(--border-color);
+    height: 24px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+  }
+
+  .ruler {
+    width: 210mm;
+    height: 16px;
+    background: #fff;
+    border: 1px solid #d2d0ce;
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    font-size: 9px;
+    color: #605e5c;
+  }
+
+  .ruler-tick {
+    flex: 1;
+    border-left: 1px solid #bbb;
+    height: 6px;
+    position: relative;
+  }
+  .ruler-tick.major {
+    height: 12px;
+    border-left: 1px solid #666;
+  }
+  .ruler-tick.major::after {
+    content: attr(data-num);
+    position: absolute;
+    top: -2px;
+    left: 3px;
+  }
+
+  /* ===== ÇALIŞMA ALANI VE KAĞIT ===== */
+  .workspace {
+    flex: 1;
+    overflow: auto;
+    display: flex;
+    justify-content: center;
+    padding: 28px 20px 60px;
+    background: var(--bg-workspace);
+  }
+
+  .page-wrapper {
+    transform-origin: top center;
+    transition: transform 0.15s ease;
+  }
+
+  .page {
+    width: 210mm;
+    min-height: 297mm;
+    background: #fff;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.18);
+    padding: 25.4mm; /* Standart Word kenar boşluğu (1 inç) */
+    outline: none;
+    user-select: text;
+    font-family: 'Calibri', 'Segoe UI', Arial, sans-serif;
+    font-size: 11pt;
+    line-height: 1.4;
+    color: #000;
+    word-wrap: break-word;
+  }
+
+  .page.landscape {
+    width: 297mm;
+    min-height: 210mm;
+  }
+
+  /* Editör içi stiller */
+  .page h1 { font-size: 20pt; color: #2b579a; font-weight: 400; margin: 12px 0 6px; }
+  .page h2 { font-size: 15pt; color: #2b579a; font-weight: 400; margin: 10px 0 4px; }
+  .page h3 { font-size: 12pt; color: #1f3763; font-weight: 600; margin: 8px 0 4px; }
+  .page p { margin-bottom: 8px; }
+  .page ul, .page ol { margin-left: 24px; margin-bottom: 8px; }
+  .page blockquote {
+    border-left: 3px solid var(--word-blue);
+    padding-left: 12px;
+    margin: 8px 16px;
+    color: #555;
+    font-style: italic;
+  }
+  .page table {
+    border-collapse: collapse;
+    width: 100%;
+    margin: 10px 0;
+  }
+  .page table td, .page table th {
+    border: 1px solid #999;
+    padding: 6px 8px;
+    min-width: 40px;
+  }
+  .page img {
+    max-width: 100%;
+    height: auto;
+  }
+  .page hr.page-break {
+    border: none;
+    border-top: 2px dashed #2b579a;
+    margin: 20px 0;
+    position: relative;
+  }
+
+  /* ===== DURUM ÇUBUĞU (STATUS BAR) ===== */
+  .status-bar {
+    background: var(--bg-ribbon);
+    border-top: 1px solid var(--border-color);
+    height: 26px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .status-left, .status-right {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .status-item {
+    cursor: pointer;
+    padding: 2px 5px;
+    border-radius: 2px;
+  }
+  .status-item:hover {
+    background: var(--hover-bg);
+  }
+
+  .zoom-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .zoom-slider {
+    width: 100px;
+    accent-color: var(--word-blue);
+    cursor: pointer;
+  }
+
+  /* ===== DOSYA MENÜSÜ (BACKSTAGE VIEW) ===== */
+  .file-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.45);
+    z-index: 1000;
+    display: none;
+  }
+  .file-overlay.open {
+    display: flex;
+  }
+
+  .file-sidebar {
+    width: 240px;
+    background: var(--word-blue);
+    color: #fff;
+    padding: 20px 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .file-back-btn {
+    background: transparent;
+    border: none;
+    color: #fff;
+    font-size: 18px;
+    padding: 8px 20px;
+    text-align: left;
+    cursor: pointer;
+    margin-bottom: 16px;
+  }
+
+  .file-menu-item {
+    background: transparent;
+    border: none;
+    color: #fff;
+    padding: 12px 24px;
+    text-align: left;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .file-menu-item:hover {
+    background: rgba(255,255,255,0.15);
+  }
+
+  .file-main {
+    flex: 1;
+    background: #fff;
+    padding: 40px;
+    overflow: auto;
+  }
+
+  .template-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 20px;
+    margin-top: 20px;
+  }
+
+  .template-card {
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    padding: 12px;
+    text-align: center;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  .template-card:hover {
+    border-color: var(--word-blue);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  }
+  .template-preview {
+    height: 140px;
+    background: #fafafa;
+    border: 1px solid #eee;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    color: var(--word-blue);
+  }
+
+  /* ===== MODAL (BUL & DEĞİŞTİR / TABLO) ===== */
+  .modal-box {
+    position: fixed;
+    top: 130px;
+    right: 30px;
+    background: #fff;
+    border: 1px solid var(--border-color);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+    border-radius: 4px;
+    padding: 14px;
+    z-index: 500;
+    width: 280px;
+    display: none;
+  }
+  .modal-box.open { display: block; }
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 600;
+    font-size: 13px;
+    margin-bottom: 10px;
+    color: var(--word-blue);
+  }
+  .modal-input {
+    width: 100%;
+    padding: 6px 8px;
+    border: 1px solid var(--border-color);
+    border-radius: 3px;
+    margin-bottom: 8px;
+    font-size: 13px;
+  }
+  .modal-btn {
+    background: var(--word-blue);
+    color: #fff;
+    border: none;
+    padding: 6px 12px;
+    border-radius: 3px;
+    cursor: pointer;
+    font-size: 12px;
+  }
+  .modal-btn:hover { background: var(--word-blue-dark); }
+
+  /* ===== YAZDIRMA STİLİ ===== */
+  @media print {
+    body {
+      background: #fff;
+      height: auto;
+      overflow: visible;
+    }
+    .title-bar, .ribbon-tabs, .ribbon-content, .ruler-container, .status-bar, .file-overlay, .modal-box {
+      display: none !important;
+    }
+    .workspace {
+      padding: 0;
+      background: #fff;
+      overflow: visible;
+    }
+    .page-wrapper {
+      transform: none !important;
+    }
+    .page {
+      box-shadow: none;
+      width: 100%;
+      min-height: auto;
+      padding: 0;
+    }
+    .page hr.page-break {
+      border: none;
+      page-break-after: always;
+    }
+  }
+</style>
+</head>
+<body>
+
+  <!-- ÜST BAŞLIK ÇUBUĞU -->
+  <header class="title-bar">
+    <div class="title-left">
+      <div class="word-logo">W</div>
+      <button class="qat-btn" title="Kaydet (.doc)" onclick="exportAsWord()">💾</button>
+      <button class="qat-btn" title="Geri Al (Ctrl+Z)" onclick="execCmd('undo')">↩️</button>
+      <button class="qat-btn" title="Yinele (Ctrl+Y)" onclick="execCmd('redo')">↪️</button>
+      <button class="qat-btn" title="Yazdır (Ctrl+P)" onclick="window.print()">🖨️</button>
+    </div>
+    <input type="text" id="docTitle" class="doc-title-input" value="Belge1" title="Belge adını düzenle">
+    <div class="title-right">
+      <button class="share-btn" onclick="toggleFindModal()">🔍 Bul / Değiştir</button>
+      <button class="share-btn" onclick="exportAsWord()">📥 İndir (.doc)</button>
+    </div>
+  </header>
+
+  <!-- ŞERİT SEKMELERİ -->
+  <nav class="ribbon-tabs">
+    <button class="tab-btn file-tab" onclick="openFileMenu()">Dosya</button>
+    <button class="tab-btn active" onclick="switchTab('home', this)">Giriş</button>
+    <button class="tab-btn" onclick="switchTab('insert', this)">Ekle</button>
+    <button class="tab-btn" onclick="switchTab('layout', this)">Düzen</button>
+    <button class="tab-btn" onclick="switchTab('view', this)">Görünüm</button>
+  </nav>
+
+  <!-- ŞERİT ARAÇ ÇUBUĞU -->
+  <div class="ribbon-content">
+
+    <!-- GİRİŞ SEKMESİ -->
+    <div id="tab-home" class="ribbon-panel active">
+      <!-- Pano -->
+      <div class="ribbon-group">
+        <div class="group-controls">
+          <div class="control-row">
+            <button class="tool-btn large" onclick="pasteText()" title="Yapıştır">
+              <span class="icon">📋</span>
+              <span>Yapıştır</span>
+            </button>
+            <div style="display:flex; flex-direction:column; gap:2px;">
+              <button class="tool-btn" onclick="execCmd('cut')" title="Kes">✂️ Kes</button>
+              <button class="tool-btn" onclick="execCmd('copy')" title="Kopyala">📄 Kopyala</button>
+            </div>
+          </div>
+        </div>
+        <div class="group-label">Pano</div>
+      </div>
+
+      <!-- Yazı Tipi -->
+      <div class="ribbon-group">
+        <div class="group-controls">
+          <div class="control-row">
+            <select id="fontFamily" class="tool-select" style="width:130px" onchange="execCmd('fontName', this.value)">
+              <option value="Calibri">Calibri</option>
+              <option value="Segoe UI">Segoe UI</option>
+              <option value="Arial">Arial</option>
+              <option value="Times New Roman">Times New Roman</option>
+              <option value="Georgia">Georgia</option>
+              <option value="Verdana">Verdana</option>
+              <option value="Courier New">Courier New</option>
+            </select>
+            <select id="fontSize" class="tool-select" style="width:52px" onchange="changeFontSize(this.value)">
+              <option value="1">8</option>
+              <option value="2">10</option>
+              <option value="3" selected>11</option>
+              <option value="4">14</option>
+              <option value="5">18</option>
+              <option value="6">24</option>
+              <option value="7">36</option>
+            </select>
+            <button class="tool-btn" onclick="execCmd('removeFormat')" title="Biçimlendirmeyi Temizle">🧹</button>
+          </div>
+          <div class="control-row">
+            <button class="tool-btn" data-cmd="bold" onclick="execCmd('bold')" title="Kalın (Ctrl+B)"><b>K</b></button>
+            <button class="tool-btn" data-cmd="italic" onclick="execCmd('italic')" title="İtalik (Ctrl+I)"><i>T</i></button>
+            <button class="tool-btn" data-cmd="underline" onclick="execCmd('underline')" title="Altı Çizili (Ctrl+U)"><u>A</u></button>
+            <button class="tool-btn" data-cmd="strikeThrough" onclick="execCmd('strikeThrough')" title="Üstü Çizili"><s>abc</s></button>
+            <button class="tool-btn" data-cmd="subscript" onclick="execCmd('subscript')" title="Alt Simge">x₂</button>
+            <button class="tool-btn" data-cmd="superscript" onclick="execCmd('superscript')" title="Üst Simge">x²</button>
+            <div class="color-picker-wrap" title="Vurgu Rengi">
+              <span style="font-size:11px; margin-right:2px;">🖍️</span>
+              <input type="color" class="color-input" value="#ffff00" onchange="execCmd('hiliteColor', this.value)">
+            </div>
+            <div class="color-picker-wrap" title="Yazı Tipi Rengi">
+              <span style="font-size:11px; font-weight:bold; margin-right:2px; border-bottom:2px solid red;">A</span>
+              <input type="color" class="color-input" value="#000000" onchange="execCmd('foreColor', this.value)">
+            </div>
+          </div>
+        </div>
+        <div class="group-label">Yazı Tipi</div>
+      </div>
+
+      <!-- Paragraf -->
+      <div class="ribbon-group">
+        <div class="group-controls">
+          <div class="control-row">
+            <button class="tool-btn" onclick="execCmd('insertUnorderedList')" title="Madde İşaretleri">•≡</button>
+            <button class="tool-btn" onclick="execCmd('insertOrderedList')" title="Numaralandırma">1≡</button>
+            <button class="tool-btn" onclick="execCmd('outdent')" title="Girintiyi Azalt">⇤</button>
+            <button class="tool-btn" onclick="execCmd('indent')" title="Girintiyi Artır">⇥</button>
+            <select class="tool-select" title="Satır Aralığı" onchange="setLineHeight(this.value)">
+              <option value="1.15">1.15</option>
+              <option value="1.4" selected>1.4</option>
+              <option value="1.8">1.8</option>
+              <option value="2.0">2.0</option>
+            </select>
+          </div>
+          <div class="control-row">
+            <button class="tool-btn" data-cmd="justifyLeft" onclick="execCmd('justifyLeft')" title="Sola Hizala">⫷</button>
+            <button class="tool-btn" data-cmd="justifyCenter" onclick="execCmd('justifyCenter')" title="Ortala">☰</button>
+            <button class="tool-btn" data-cmd="justifyRight" onclick="execCmd('justifyRight')" title="Sağa Hizala">⫸</button>
+            <button class="tool-btn" data-cmd="justifyFull" onclick="execCmd('justifyFull')" title="İki Yana Yasla">≣</button>
+          </div>
+        </div>
+        <div class="group-label">Paragraf</div>
+      </div>
+
+      <!-- Stiller -->
+      <div class="ribbon-group">
+        <div class="group-controls">
+          <div class="control-row" style="gap:6px;">
+            <div class="style-card" onclick="applyBlockStyle('p')">
+              <span class="preview">AaBbCc</span>
+              <span class="name">Normal</span>
+            </div>
+            <div class="style-card" onclick="applyBlockStyle('h1')">
+              <span class="preview" style="color:#2b579a; font-size:16px;">AaBb</span>
+              <span class="name">Başlık 1</span>
+            </div>
+            <div class="style-card" onclick="applyBlockStyle('h2')">
+              <span class="preview" style="color:#2b579a; font-size:13px;">AaBbCc</span>
+              <span class="name">Başlık 2</span>
+            </div>
+            <div class="style-card" onclick="applyBlockStyle('blockquote')">
+              <span class="preview" style="font-style:italic; color:#555;">"Alıntı"</span>
+              <span class="name">Alıntı</span>
+            </div>
+          </div>
+        </div>
+        <div class="group-label">Stiller</div>
+      </div>
+    </div>
+
+    <!-- EKLE SEKMESİ -->
+    <div id="tab-insert" class="ribbon-panel">
+      <div class="ribbon-group">
+        <div class="group-controls">
+          <div class="control-row">
+            <button class="tool-btn large" onclick="insertPageBreak()">
+              <span class="icon">📄</span>
+              <span>Sayfa Sonu</span>
+            </button>
+            <button class="tool-btn large" onclick="insertTablePrompt()">
+              <span class="icon">⊞</span>
+              <span>Tablo</span>
+            </button>
+            <button class="tool-btn large" onclick="document.getElementById('imageUpload').click()">
+              <span class="icon">🖼️</span>
+              <span>Resim</span>
+            </button>
+            <input type="file" id="imageUpload" accept="image/*" style="display:none" onchange="insertImage(this)">
+            <button class="tool-btn large" onclick="insertLink()">
+              <span class="icon">🔗</span>
+              <span>Bağlantı</span>
+            </button>
+            <button class="tool-btn large" onclick="insertHR()">
+              <span class="icon">➖</span>
+              <span>Yatay Çizgi</span>
+            </button>
+            <button class="tool-btn large" onclick="insertDateTime()">
+              <span class="icon">📅</span>
+              <span>Tarih / Saat</span>
+            </button>
+          </div>
+        </div>
+        <div class="group-label">Ekle</div>
+      </div>
+    </div>
+
+    <!-- DÜZEN SEKMESİ -->
+    <div id="tab-layout" class="ribbon-panel">
+      <div class="ribbon-group">
+        <div class="group-controls">
+          <div class="control-row">
+            <button class="tool-btn large" onclick="setMargins('25.4mm')">
+              <span class="icon">▯</span>
+              <span>Normal Kenar</span>
+            </button>
+            <button class="tool-btn large" onclick="setMargins('12.7mm')">
+              <span class="icon">▯</span>
+              <span>Dar Kenar</span>
+            </button>
+            <button class="tool-btn large" onclick="setMargins('38mm')">
+              <span class="icon">▯</span>
+              <span>Geniş Kenar</span>
+            </button>
+          </div>
+        </div>
+        <div class="group-label">Kenar Boşlukları</div>
+      </div>
+
+      <div class="ribbon-group">
+        <div class="group-controls">
+          <div class="control-row">
+            <button class="tool-btn large" onclick="setOrientation('portrait')">
+              <span class="icon">📄</span>
+              <span>Dikey</span>
+            </button>
+            <button class="tool-btn large" onclick="setOrientation('landscape')">
+              <span class="icon">📃</span>
+              <span>Yatay</span>
+            </button>
+          </div>
+        </div>
+        <div class="group-label">Yönlendirme</div>
+      </div>
+
+      <div class="ribbon-group">
+        <div class="group-controls">
+          <div class="control-row">
+            <span style="font-size:12px; margin-right:6px;">Sayfa Rengi:</span>
+            <input type="color" class="color-input" value="#ffffff" onchange="document.getElementById('editor').style.background = this.value">
+          </div>
+        </div>
+        <div class="group-label">Sayfa Arka Planı</div>
+      </div>
+    </div>
+
+    <!-- GÖRÜNÜM SEKMESİ -->
+    <div id="tab-view" class="ribbon-panel">
+      <div class="ribbon-group">
+        <div class="group-controls">
+          <div class="control-row">
+            <button class="tool-btn large" onclick="toggleRuler()">
+              <span class="icon">📏</span>
+              <span>Cetvel</span>
+            </button>
+            <button class="tool-btn large" onclick="setZoom(100)">
+              <span class="icon">🔍</span>
+              <span>%100 Yakınlaştır</span>
+            </button>
+            <button class="tool-btn large" onclick="showStatsModal()">
+              <span class="icon">📊</span>
+              <span>Sözcük Sayımı</span>
+            </button>
+          </div>
+        </div>
+        <div class="group-label">Göster / Yakınlaştır</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- CETVEL -->
+  <div class="ruler-container" id="rulerContainer">
+    <div class="ruler" id="ruler"></div>
+  </div>
+
+  <!-- DOKÜMAN ÇALIŞMA ALANI -->
+  <main class="workspace" id="workspace">
+    <div class="page-wrapper" id="pageWrapper">
+      <div id="editor" class="page" contenteditable="true" spellcheck="true">
+        <h1>Microsoft Word Replikası</h1>
+        <p>Merhaba! Bu belge, tarayıcı üzerinde çalışan modern bir <b>Microsoft Word</b> replikasıdır. Buraya tıklayarak doğrudan yazmaya başlayabilirsiniz.</p>
+        <h2>Kullanabileceğiniz Özellikler:</h2>
+        <ul>
+          <li><b>Zengin Metin Biçimlendirme:</b> Yazı tipi, boyut, kalın, italik, altı çizili, vurgu ve metin rengi.</li>
+          <li><b>Paragraf &amp; Stiller:</b> Hizalama, madde işaretleri, numaralandırma, satır aralığı ve hazır başlık stilleri.</li>
+          <li><b>Ekleme Araçları:</b> Tablo, bilgisayarınızdan resim yükleme, bağlantı, tarih/saat ve sayfa sonu ekleme.</li>
+          <li><b>Sayfa Düzeni &amp; Dışa Aktarma:</b> Kenar boşluğu, dikey/yatay sayfa yönü, yazdırma ve <b>.doc (Word)</b> formatında indirme.</li>
+        </ul>
+        <p>Hemen düzenlemeye başlayın veya üstteki <i>Dosya</i> menüsünden yeni bir şablon seçin.</p>
+      </div>
+    </div>
+  </main>
+
+  <!-- DURUM ÇUBUĞU -->
+  <footer class="status-bar">
+    <div class="status-left">
+      <span class="status-item">Sayfa 1 / 1</span>
+      <span class="status-item" id="wordCountStatus" onclick="showStatsModal()">0 sözcük</span>
+      <span class="status-item" id="charCountStatus">0 karakter</span>
+      <span class="status-item">Türkçe (Türkiye)</span>
+    </div>
+    <div class="status-right">
+      <div class="zoom-controls">
+        <button class="tool-btn" style="height:20px; width:20px;" onclick="adjustZoom(-10)">-</button>
+        <input type="range" id="zoomSlider" class="zoom-slider" min="50" max="180" value="100" oninput="setZoom(this.value)">
+        <button class="tool-btn" style="height:20px; width:20px;" onclick="adjustZoom(10)">+</button>
+        <span id="zoomLabel" style="min-width:36px; text-align:right;">100%</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- DOSYA MENÜSÜ (BACKSTAGE) -->
+  <div class="file-overlay" id="fileOverlay">
+    <div class="file-sidebar">
+      <button class="file-back-btn" onclick="closeFileMenu()">← Geri</button>
+      <button class="file-menu-item" onclick="newDocument()">📄 Yeni Belge</button>
+      <button class="file-menu-item" onclick="document.getElementById('openFileInput').click()">📂 Aç (.html / .txt)</button>
+      <input type="file" id="openFileInput" accept=".html,.htm,.txt" style="display:none" onchange="openDocument(this)">
+      <button class="file-menu-item" onclick="exportAsWord()">💾 Word Olarak İndir (.doc)</button>
+      <button class="file-menu-item" onclick="exportAsHTML()">🌐 HTML Olarak İndir</button>
+      <button class="file-menu-item" onclick="closeFileMenu(); window.print();">🖨️ Yazdır</button>
+    </div>
+    <div class="file-main">
+      <h2 style="color:var(--word-blue); font-weight:400; font-size:24px;">Yeni Belge Oluştur</h2>
+      <div class="template-grid">
+        <div class="template-card" onclick="newDocument()">
+          <div class="template-preview">📄</div>
+          <div>Boş Belge</div>
+        </div>
+        <div class="template-card" onclick="loadTemplate('cv')">
+          <div class="template-preview">👤</div>
+          <div>Özgeçmiş (CV)</div>
+        </div>
+        <div class="template-card" onclick="loadTemplate('report')">
+          <div class="template-preview">📊</div>
+          <div>İş Raporu</div>
+        </div>
+        <div class="template-card" onclick="loadTemplate('letter')">
+          <div class="template-preview">✉️</div>
+          <div>Resmi Dilekçe</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BUL VE DEĞİŞTİR MODALI -->
+  <div class="modal-box" id="findModal">
+    <div class="modal-header">
+      <span>Bul ve Değiştir</span>
+      <span style="cursor:pointer" onclick="toggleFindModal()">✕</span>
+    </div>
+    <input type="text" id="findInput" class="modal-input" placeholder="Aranan metin...">
+    <input type="text" id="replaceInput" class="modal-input" placeholder="Yeni metin...">
+    <div style="display:flex; gap:6px; justify-content:flex-end;">
+      <button class="modal-btn" onclick="findNext()">Bul</button>
+      <button class="modal-btn" onclick="replaceAllText()">Tümünü Değiştir</button>
+    </div>
+  </div>
+
+<script>
+  const editor = document.getElementById('editor');
+  let savedRange = null;
+
+  // Cetveli oluştur
+  function buildRuler() {
+    const ruler = document.getElementById('ruler');
+    ruler.innerHTML = '';
+    for (let i = 0; i <= 21; i++) {
+      for (let j = 0; j < 4; j++) {
+        if (i === 21 && j > 0) break;
+        const tick = document.createElement('div');
+        tick.className = j === 0 ? 'ruler-tick major' : 'ruler-tick';
+        if (j === 0 && i > 0 && i < 21) tick.setAttribute('data-num', i);
+        ruler.appendChild(tick);
+      }
+    }
+  }
+  buildRuler();
+
+  // Seçim (Selection) kaydetme ve geri yükleme
+  function saveSelection() {
+    const sel = window.getSelection();
+    if (sel.rangeCount > 0 && editor.contains(sel.anchorNode)) {
+      savedRange = sel.getRangeAt(0);
+    }
+  }
+
+  function restoreSelection() {
+    if (savedRange) {
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(savedRange);
+    }
+  }
+
+  editor.addEventListener('mouseup', () => { saveSelection(); updateToolbarState(); });
+  editor.addEventListener('keyup', () => { saveSelection(); updateToolbarState(); updateWordCount(); });
+  editor.addEventListener('input', () => { updateWordCount(); saveLocalDraft(); });
+
+  // Toolbar butonlarına tıklarken editör odağını kaybetmemek için
+  document.querySelectorAll('.tool-btn, .style-card').forEach(btn => {
+    btn.addEventListener('mousedown', e => e.preventDefault());
+  });
+
+  // Komut çalıştırma
+  function execCmd(command, value = null) {
+    editor.focus();
+    restoreSelection();
+    document.execCommand(command, false, value);
+    saveSelection();
+    updateToolbarState();
+    updateWordCount();
+  }
+
+  function changeFontSize(size) {
+    execCmd('fontSize', size);
+  }
+
+  function applyBlockStyle(tag) {
+    execCmd('formatBlock', '<' + tag + '>');
+  }
+
+  function setLineHeight(val) {
+    editor.style.lineHeight = val;
+  }
+
+  // Aktif biçim butonlarını vurgula
+  function updateToolbarState() {
+    const cmds = ['bold', 'italic', 'underline', 'strikeThrough', 'subscript', 'superscript', 'justifyLeft', 'justifyCenter', 'justifyRight', 'justifyFull'];
+    cmds.forEach(cmd => {
+      const btn = document.querySelector(`[data-cmd="${cmd}"]`);
+      if (btn) {
+        if (document.queryCommandState(cmd)) {
+          btn.classList.add('active');
+        } else {
+          btn.classList.remove('active');
+        }
+      }
+    });
+  }
+
+  // Sekme değiştirme
+  function switchTab(tabId, btnEl) {
+    document.querySelectorAll('.ribbon-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + tabId).classList.add('active');
+    btnEl.classList.add('active');
+  }
+
+  // Yapıştırma
+  async function pasteText() {
+    try {
+      const text = await navigator.clipboard.readText();
+      execCmd('insertText', text);
+    } catch {
+      alert('Tarayıcı güvenlik kısıtlaması nedeniyle lütfen Ctrl+V tuşlarını kullanın.');
+    }
+  }
+
+  // Ekleme Araçları
+  function insertTablePrompt() {
+    const rows = prompt('Satır sayısı:', '3');
+    const cols = prompt('Sütun sayısı:', '3');
+    if (!rows || !cols) return;
+    let html = '<table><tbody>';
+    for (let r = 0; r < parseInt(rows); r++) {
+      html += '<tr>';
+      for (let c = 0; c < parseInt(cols); c++) {
+        html += '<td>&nbsp;</td>';
+      }
+      html += '</tr>';
+    }
+    html += '</tbody></table><p><br></p>';
+    execCmd('insertHTML', html);
+  }
+
+  function insertImage(input) {
+    const file = input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      execCmd('insertHTML', `<img src="${e.target.result}" alt="Eklenen Resim">`);
+    };
+    reader.readAsDataURL(file);
+    input.value = '';
+  }
+
+  function insertLink() {
+    const url = prompt('Bağlantı adresi (URL):', 'https://');
+    if (url) execCmd('createLink', url);
+  }
+
+  function insertHR() {
+    execCmd('insertHorizontalRule');
+  }
+
+  function insertPageBreak() {
+    execCmd('insertHTML', '<hr class="page-break"><p><br></p>');
+  }
+
+  function insertDateTime() {
+    const now = new Date().toLocaleString('tr-TR');
+    execCmd('insertText', now);
+  }
+
+  // Sayfa Düzeni
+  function setMargins(val) {
+    editor.style.padding = val;
+  }
+
+  function setOrientation(dir) {
+    if (dir === 'landscape') {
+      editor.classList.add('landscape');
+    } else {
+      editor.classList.remove('landscape');
+    }
+  }
+
+  // Görünüm & Yakınlaştırma
+  function toggleRuler() {
+    const r = document.getElementById('rulerContainer');
+    r.style.display = r.style.display === 'none' ? 'flex' : 'none';
+  }
+
+  function setZoom(val) {
+    val = Math.max(50, Math.min(180, parseInt(val)));
+    document.getElementById('zoomSlider').value = val;
+    document.getElementById('zoomLabel').textContent = val + '%';
+    document.getElementById('pageWrapper').style.transform = `scale(${val / 100})`;
+  }
+
+  function adjustZoom(delta) {
+    const current = parseInt(document.getElementById('zoomSlider').value);
+    setZoom(current + delta);
+  }
+
+  // Kelime ve Karakter Sayımı
+  function updateWordCount() {
+    const text = editor.innerText.trim();
+    const words = text ? text.split(/\s+/).length : 0;
+    const chars = text.length;
+    document.getElementById('wordCountStatus').textContent = `${words} sözcük`;
+    document.getElementById('charCountStatus').textContent = `${chars} karakter`;
+  }
+
+  function showStatsModal() {
+    const text = editor.innerText.trim();
+    const words = text ? text.split(/\s+/).length : 0;
+    const charsWithSpaces = text.length;
+    const charsNoSpaces = text.replace(/\s/g, '').length;
+    const paragraphs = editor.querySelectorAll('p, h1, h2, h3, li').length;
+    alert(
+      `Sözcük Sayımı İstatistikleri:\n\n` +
+      `Sözcükler: ${words}\n` +
+      `Karakterler (boşluklu): ${charsWithSpaces}\n` +
+      `Karakterler (boşluksuz): ${charsNoSpaces}\n` +
+      `Paragraflar / Öğeler: ${paragraphs}`
+    );
+  }
+
+  // Dosya Menüsü İşlemleri
+  function openFileMenu() { document.getElementById('fileOverlay').classList.add('open'); }
+  function closeFileMenu() { document.getElementById('fileOverlay').classList.remove('open'); }
+
+  function newDocument() {
+    if (confirm('Mevcut belge içeriği temizlenecek. Devam edilsin mi?')) {
+      editor.innerHTML = '<p><br></p>';
+      document.getElementById('docTitle').value = 'Belge1';
+      updateWordCount();
+      closeFileMenu();
+    }
+  }
+
+  function loadTemplate(type) {
+    if (type === 'cv') {
+      document.getElementById('docTitle').value = 'Ozgecmis_CV';
+      editor.innerHTML = `
+        <h1>AD SOYAD</h1>
+        <p><b>E-posta:</b> ornek@email.com | <b>Telefon:</b> +90 555 000 00 00 | <b>Şehir:</b> İstanbul</p>
+        <hr>
+        <h2>Özet</h2>
+        <p>Deneyimli ve sonuç odaklı uzman. Güçlü analitik beceriler ve takım çalışması yatkınlığı.</p>
+        <h2>İş Deneyimi</h2>
+        <h3>Kıdemli Uzman — ABC Teknoloji (2021 - Günümüz)</h3>
+        <ul><li>Proje süreçlerinin yönetilmesi ve optimizasyonu.</li><li>Ekip içi koordinasyonun sağlanması.</li></ul>
+        <h2>Eğitim</h2>
+        <p><b>Üniversite Adı</b> — Lisans Derecesi (2016 - 2020)</p>
+      `;
+    } else if (type === 'report') {
+      document.getElementById('docTitle').value = 'Is_Raporu';
+      editor.innerHTML = `
+        <h1>AYLIK PERFORMANS RAPORU</h1>
+        <p><b>Tarih:</b> ${new Date().toLocaleDateString('tr-TR')}</p>
+        <h2>1. Yönetici Özeti</h2>
+        <p>Bu rapor, ilgili döneme ait temel performans göstergelerini ve hedefleri özetlemektedir.</p>
+        <h2>2. Temel Veriler</h2>
+        <table>
+          <tr><th>Birim</th><th>Hedef</th><th>Gerçekleşen</th></tr>
+          <tr><td>Satış</td><td>100.000 ₺</td><td>112.500 ₺</td></tr>
+          <tr><td>Müşteri Memnuniyeti</td><td>%90</td><td>%94</td></tr>
+        </table>
+      `;
+    } else if (type === 'letter') {
+      document.getElementById('docTitle').value = 'Dilekce';
+      editor.innerHTML = `
+        <p style="text-align:right">${new Date().toLocaleDateString('tr-TR')}</p>
+        <h2 style="text-align:center">İLGİLİ MAKAMA</h2>
+        <p><br></p>
+        <p>Konu: Başvuru Talebi Hk.</p>
+        <p>Sayın Yetkili,</p>
+        <p>Gereğinin yapılmasını arz ederim.</p>
+        <p><br></p>
+        <p style="text-align:right"><b>Ad Soyad</b><br>İmza</p>
+      `;
+    }
+    updateWordCount();
+    closeFileMenu();
+  }
+
+  function openDocument(input) {
+    const file = input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      editor.innerHTML = file.name.endsWith('.txt')
+        ? `<p>${e.target.result.replace(/\n/g, '</p><p>')}</p>`
+        : e.target.result;
+      document.getElementById('docTitle').value = file.name.replace(/\.[^/.]+$/, "");
+      updateWordCount();
+      closeFileMenu();
+    };
+    reader.readAsText(file);
+  }
+
+  // Word (.doc) olarak dışa aktar
+  function exportAsWord() {
+    const title = document.getElementById('docTitle').value || 'Belge';
+    const header = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><title>${title}</title></head><body>`;
+    const footer = `</body></html>`;
+    const sourceHTML = header + editor.innerHTML + footer;
+    const blob = new Blob(['\ufeff', sourceHTML], { type: 'application/msword' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${title}.doc`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function exportAsHTML() {
+    const title = document.getElementById('docTitle').value || 'Belge';
+    const blob = new Blob([editor.innerHTML], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${title}.html`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  // Bul ve Değiştir
+  function toggleFindModal() {
+    document.getElementById('findModal').classList.toggle('open');
+  }
+
+  function findNext() {
+    const term = document.getElementById('findInput').value;
+    if (term) window.find(term);
+  }
+
+  function replaceAllText() {
+    const findVal = document.getElementById('findInput').value;
+    const replaceVal = document.getElementById('replaceInput').value;
+    if (!findVal) return;
+    const escaped = findVal.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const regex = new RegExp(escaped, 'g');
+    editor.innerHTML = editor.innerHTML.replace(regex, replaceVal);
+    updateWordCount();
+  }
+
+  // Otomatik Yerel Kayıt (LocalStorage)
+  function saveLocalDraft() {
+    localStorage.setItem('word_replica_content', editor.innerHTML);
+    localStorage.setItem('word_replica_title', document.getElementById('docTitle').value);
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    const saved = localStorage.getItem('word_replica_content');
+    const savedTitle = localStorage.getItem('word_replica_title');
+    if (saved) editor.innerHTML = saved;
+    if (savedTitle) document.getElementById('docTitle').value = savedTitle;
+    updateWordCount();
+  });
+
+  document.getElementById('docTitle').addEventListener('input', saveLocalDraft);
+</script>
+</body>
+</html>
