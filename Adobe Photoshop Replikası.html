@@ -1,0 +1,1860 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Photoshop Web Replikası</title>
+  <style>
+    :root {
+      --bg-dark: #181818;
+      --bg-panel: #262626;
+      --bg-header: #323232;
+      --bg-hover: #3d3d3d;
+      --bg-active: #4b4b4b;
+      --border: #121212;
+      --border-light: #3a3a3a;
+      --accent: #0d99ff;
+      --text: #e0e0e0;
+      --text-muted: #999999;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body, html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      font-size: 12px;
+      background-color: var(--bg-dark);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Üst Menü Çubuğu */
+    .menubar {
+      height: 28px;
+      background-color: var(--bg-header);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      padding: 0 8px;
+      gap: 4px;
+      z-index: 100;
+    }
+
+    .app-logo {
+      background: #001e36;
+      color: #31a8ff;
+      border: 1px solid #31a8ff;
+      font-weight: 800;
+      font-size: 11px;
+      padding: 2px 5px;
+      border-radius: 3px;
+      margin-right: 8px;
+    }
+
+    .menu-item {
+      position: relative;
+      padding: 4px 8px;
+      cursor: pointer;
+      border-radius: 3px;
+    }
+
+    .menu-item:hover {
+      background-color: var(--bg-hover);
+    }
+
+    .dropdown {
+      display: none;
+      position: absolute;
+      top: 100%;
+      left: 0;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-light);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+      min-width: 190px;
+      z-index: 1000;
+      padding: 4px 0;
+    }
+
+    .menu-item:hover .dropdown {
+      display: block;
+    }
+
+    .dropdown-item {
+      padding: 6px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+    }
+
+    .dropdown-item:hover {
+      background-color: var(--accent);
+      color: #fff;
+    }
+
+    .dropdown-divider {
+      height: 1px;
+      background: var(--border-light);
+      margin: 4px 0;
+    }
+
+    .shortcut {
+      color: var(--text-muted);
+      font-size: 11px;
+    }
+    .dropdown-item:hover .shortcut {
+      color: #e0f0ff;
+    }
+
+    /* Seçenek Çubuğu (Options Bar) */
+    .options-bar {
+      height: 36px;
+      background-color: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      padding: 0 12px;
+      gap: 14px;
+      font-size: 12px;
+    }
+
+    .opt-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .opt-group input[type="range"] {
+      width: 85px;
+      accent-color: var(--accent);
+    }
+
+    .opt-group select, .opt-group input[type="number"], .opt-group input[type="text"] {
+      background: var(--bg-dark);
+      color: var(--text);
+      border: 1px solid var(--border-light);
+      padding: 2px 6px;
+      border-radius: 3px;
+      font-size: 11px;
+    }
+
+    .btn-small {
+      background: var(--bg-header);
+      color: var(--text);
+      border: 1px solid var(--border-light);
+      padding: 3px 8px;
+      border-radius: 3px;
+      cursor: pointer;
+      font-size: 11px;
+    }
+    .btn-small:hover {
+      background: var(--bg-hover);
+    }
+
+    /* Ana Çalışma Alanı */
+    .workspace {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+    }
+
+    /* Sol Araç Çubuğu */
+    .toolbar {
+      width: 44px;
+      background-color: var(--bg-panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 8px 0;
+      gap: 4px;
+    }
+
+    .tool-btn {
+      width: 32px;
+      height: 32px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text);
+      border-radius: 4px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .tool-btn:hover {
+      background-color: var(--bg-hover);
+    }
+
+    .tool-btn.active {
+      background-color: var(--bg-active);
+      border-color: var(--border-light);
+      box-shadow: inset 0 0 0 1px var(--accent);
+    }
+
+    .tool-btn svg {
+      width: 18px;
+      height: 18px;
+      fill: currentColor;
+    }
+
+    /* Ön Plan / Arka Plan Renk Kutuları */
+    .color-swatches-tool {
+      margin-top: auto;
+      margin-bottom: 8px;
+      width: 34px;
+      height: 34px;
+      position: relative;
+    }
+
+    .swatch-bg, .swatch-fg {
+      width: 20px;
+      height: 20px;
+      border: 1px solid #fff;
+      box-shadow: 0 0 2px #000;
+      position: absolute;
+      cursor: pointer;
+    }
+    .swatch-bg {
+      bottom: 0;
+      right: 0;
+      background: #ffffff;
+    }
+    .swatch-fg {
+      top: 0;
+      left: 0;
+      background: #000000;
+      z-index: 2;
+    }
+    .swatch-swap {
+      position: absolute;
+      top: 0;
+      right: 0;
+      font-size: 10px;
+      cursor: pointer;
+      color: var(--text-muted);
+    }
+    .swatch-swap:hover { color: #fff; }
+
+    /* Orta Tuval Alanı */
+    .canvas-area {
+      flex: 1;
+      background-color: #1e1e1e;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .canvas-wrapper {
+      position: relative;
+      box-shadow: 0 0 25px rgba(0, 0, 0, 0.75);
+      /* Şeffaflık Damalı Desen */
+      background-image:
+        linear-gradient(45deg, #ccc 25%, transparent 25%),
+        linear-gradient(-45deg, #ccc 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #ccc 75%),
+        linear-gradient(-45deg, transparent 75%, #ccc 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
+      background-color: #fff;
+      transform-origin: center center;
+    }
+
+    #displayCanvas, #overlayCanvas {
+      display: block;
+      image-rendering: pixelated;
+    }
+
+    #overlayCanvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+    }
+
+    /* Metin Girişi Kutusu */
+    #textInputOverlay {
+      position: absolute;
+      display: none;
+      background: rgba(0, 0, 0, 0.4);
+      border: 1px dashed var(--accent);
+      color: #fff;
+      outline: none;
+      padding: 2px 4px;
+      min-width: 100px;
+      z-index: 50;
+    }
+
+    /* Sağ Paneller */
+    .right-panels {
+      width: 260px;
+      background-color: var(--bg-panel);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .panel {
+      display: flex;
+      flex-direction: column;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .panel-header {
+      background-color: var(--bg-header);
+      padding: 6px 10px;
+      font-weight: 600;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .panel-body {
+      padding: 10px;
+    }
+
+    /* Renk Paleti */
+    .color-palette {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 4px;
+      margin-top: 8px;
+    }
+
+    .palette-item {
+      height: 18px;
+      border-radius: 2px;
+      border: 1px solid rgba(255,255,255,0.15);
+      cursor: pointer;
+    }
+    .palette-item:hover {
+      transform: scale(1.1);
+      border-color: #fff;
+    }
+
+    /* Katmanlar Paneli */
+    .layers-panel {
+      flex: 1;
+      min-height: 200px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .layer-controls {
+      padding: 6px 10px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .layer-controls select {
+      flex: 1;
+      background: var(--bg-dark);
+      color: var(--text);
+      border: 1px solid var(--border-light);
+      padding: 3px;
+      border-radius: 3px;
+    }
+
+    .layers-list {
+      flex: 1;
+      overflow-y: auto;
+      background: #1f1f1f;
+    }
+
+    .layer-item {
+      display: flex;
+      align-items: center;
+      padding: 6px 8px;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+    }
+
+    .layer-item:hover {
+      background: var(--bg-hover);
+    }
+
+    .layer-item.active {
+      background: #374a5e;
+    }
+
+    .layer-vis {
+      cursor: pointer;
+      width: 20px;
+      text-align: center;
+      color: var(--text-muted);
+    }
+    .layer-vis.visible {
+      color: var(--text);
+    }
+
+    .layer-thumb {
+      width: 34px;
+      height: 26px;
+      background-color: #fff;
+      background-image:
+        linear-gradient(45deg, #ccc 25%, transparent 25%),
+        linear-gradient(-45deg, #ccc 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #ccc 75%),
+        linear-gradient(-45deg, transparent 75%, #ccc 75%);
+      background-size: 8px 8px;
+      border: 1px solid #000;
+      object-fit: contain;
+    }
+
+    .layer-name {
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .layer-footer {
+      padding: 5px 8px;
+      background: var(--bg-header);
+      display: flex;
+      justify-content: flex-end;
+      gap: 6px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Geçmiş Paneli */
+    .history-panel {
+      height: 150px;
+    }
+
+    .history-list {
+      height: 120px;
+      overflow-y: auto;
+      background: #1f1f1f;
+    }
+
+    .history-item {
+      padding: 4px 10px;
+      cursor: pointer;
+      border-bottom: 1px solid #262626;
+      color: var(--text-muted);
+    }
+    .history-item.active {
+      background: var(--bg-active);
+      color: #fff;
+      font-weight: 600;
+    }
+    .history-item.future {
+      opacity: 0.45;
+    }
+
+    /* Alt Durum Çubuğu */
+    .statusbar {
+      height: 22px;
+      background-color: var(--bg-header);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      padding: 0 10px;
+      font-size: 11px;
+      color: var(--text-muted);
+      gap: 20px;
+    }
+
+    /* Modallar */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.65);
+      z-index: 2000;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-light);
+      width: 340px;
+      border-radius: 6px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+      overflow: hidden;
+    }
+
+    .modal-header {
+      background: var(--bg-header);
+      padding: 10px 14px;
+      font-weight: bold;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .modal-body {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .form-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .form-row input {
+      width: 140px;
+      background: var(--bg-dark);
+      border: 1px solid var(--border-light);
+      color: #fff;
+      padding: 4px 8px;
+      border-radius: 3px;
+    }
+
+    .modal-footer {
+      padding: 10px 14px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 5px 12px;
+      border-radius: 3px;
+      cursor: pointer;
+    }
+    .btn-primary:hover { filter: brightness(1.1); }
+  </style>
+</head>
+<body>
+
+  <!-- Üst Menü -->
+  <div class="menubar">
+    <div class="app-logo">Ps</div>
+
+    <div class="menu-item">
+      Dosya
+      <div class="dropdown">
+        <div class="dropdown-item" onclick="openModal('newDocModal')">Yeni Belge... <span class="shortcut">Ctrl+N</span></div>
+        <div class="dropdown-item" onclick="document.getElementById('fileInput').click()">Resim Aç / Katman Ekle... <span class="shortcut">Ctrl+O</span></div>
+        <div class="dropdown-divider"></div>
+        <div class="dropdown-item" onclick="exportImage('png')">PNG Olarak Dışa Aktar</div>
+        <div class="dropdown-item" onclick="exportImage('jpeg')">JPG Olarak Dışa Aktar</div>
+      </div>
+    </div>
+
+    <div class="menu-item">
+      Düzen
+      <div class="dropdown">
+        <div class="dropdown-item" onclick="undo()">Geri Al <span class="shortcut">Ctrl+Z</span></div>
+        <div class="dropdown-item" onclick="redo()">İleri Al <span class="shortcut">Ctrl+Y</span></div>
+        <div class="dropdown-divider"></div>
+        <div class="dropdown-item" onclick="fillActiveLayer(fgColor)">Ön Plan Rengiyle Doldur</div>
+        <div class="dropdown-item" onclick="clearSelectionOrLayer()">Seçimi / Katmanı Temizle <span class="shortcut">Del</span></div>
+        <div class="dropdown-item" onclick="deselect()">Seçimi Kaldır <span class="shortcut">Ctrl+D</span></div>
+      </div>
+    </div>
+
+    <div class="menu-item">
+      Görüntü
+      <div class="dropdown">
+        <div class="dropdown-item" onclick="flipDocument('horizontal')">Yatay Çevir (Flip H)</div>
+        <div class="dropdown-item" onclick="flipDocument('vertical')">Dikey Çevir (Flip V)</div>
+        <div class="dropdown-divider"></div>
+        <div class="dropdown-item" onclick="openModal('adjustModal')">Parlaklık / Kontrast...</div>
+      </div>
+    </div>
+
+    <div class="menu-item">
+      Filtre
+      <div class="dropdown">
+        <div class="dropdown-item" onclick="applyFilter('grayscale')">Siyah-Beyaz (Grayscale)</div>
+        <div class="dropdown-item" onclick="applyFilter('sepia')">Sepya</div>
+        <div class="dropdown-item" onclick="applyFilter('invert')">Negatif (Ters Çevir)</div>
+        <div class="dropdown-item" onclick="applyFilter('blur')">Gauss Bulanıklığı</div>
+        <div class="dropdown-item" onclick="applyFilter('sharpen')">Keskinleştir</div>
+      </div>
+    </div>
+
+    <div class="menu-item">
+      Görünüm
+      <div class="dropdown">
+        <div class="dropdown-item" onclick="setZoom(zoom + 0.25)">Yakınlaştır <span class="shortcut">+</span></div>
+        <div class="dropdown-item" onclick="setZoom(zoom - 0.25)">Uzaklaştır <span class="shortcut">-</span></div>
+        <div class="dropdown-item" onclick="resetView()">Ekrana Sığdır (%100) <span class="shortcut">Ctrl+0</span></div>
+      </div>
+    </div>
+  </div>
+
+  <input type="file" id="fileInput" accept="image/*" style="display:none" />
+
+  <!-- Dinamik Seçenek Çubuğu -->
+  <div class="options-bar" id="optionsBar">
+    <!-- JS ile doldurulacak -->
+  </div>
+
+  <!-- Çalışma Alanı -->
+  <div class="workspace">
+    <!-- Sol Araç Çubuğu -->
+    <div class="toolbar" id="toolbar">
+      <button class="tool-btn" data-tool="move" title="Taşıma Aracı (V)">
+        <svg viewBox="0 0 24 24"><path d="M13 6v5h5V8l4 4-4 4v-3h-5v5h3l-4 4-4-4h3v-5H6v3l-4-4 4-4v3h5V6H8l4-4 4 4h-3z"/></svg>
+      </button>
+      <button class="tool-btn" data-tool="marquee" title="Dikdörtgen Seçim (M)">
+        <svg viewBox="0 0 24 24"><path d="M3 3h4v2H5v2H3V3zm6 0h4v2H9V3zm6 0h4v2h-4V3zm6 0v4h-2V5h-2V3h4zM3 9h2v4H3V9zm16 0h2v4h-2V9zM3 15h2v4h2v2H3v-6zm16 0h2v6h-4v-2h2v-4zM9 19h4v2H9v-2zm6 0h4v2h-4v-2z"/></svg>
+      </button>
+      <button class="tool-btn active" data-tool="brush" title="Fırça Aracı (B)">
+        <svg viewBox="0 0 24 24"><path d="M7 14c-1.66 0-3 1.34-3 3 0 1.31-1.16 2-2 2 .92 1.22 2.49 2 4 2 2.21 0 4-1.79 4-4 0-1.66-1.34-3-3-3zm13.71-9.37l-1.34-1.34a.996.996 0 0 0-1.41 0L9 12.25 11.75 15l8.96-8.96a.996.996 0 0 0 0-1.41z"/></svg>
+      </button>
+      <button class="tool-btn" data-tool="eraser" title="Silgi Aracı (E)">
+        <svg viewBox="0 0 24 24"><path d="M16.24 3.56l4.95 4.94c.78.79.78 2.05 0 2.84L12 20.53a4.008 4.008 0 0 1-5.66 0L2.81 17c-.78-.79-.78-2.05 0-2.84l10.6-10.6c.79-.78 2.05-.78 2.83 0zM4.22 15.58l3.54 3.53c.78.79 2.04.79 2.83 0l3.53-3.53-4.95-4.95-4.95 4.95z"/></svg>
+      </button>
+      <button class="tool-btn" data-tool="bucket" title="Boya Kovası (G)">
+        <svg viewBox="0 0 24 24"><path d="M16.56 8.94L7.62 0 6.21 1.41l2.38 2.38-5.15 5.15a1.49 1.49 0 0 0 0 2.12l5.5 5.5c.29.29.68.44 1.06.44s.77-.15 1.06-.44l5.5-5.5c.59-.58.59-1.53 0-2.12zM5.21 10L10 5.21 14.79 10H5.21zM19 11.5s-2 2.17-2 3.5c0 1.1.9 2 2 2s2-.9 2-2c0-1.33-2-3.5-2-3.5z"/></svg>
+      </button>
+      <button class="tool-btn" data-tool="eyedropper" title="Damlalık (I)">
+        <svg viewBox="0 0 24 24"><path d="M20.71 5.63l-2.34-2.34a.996.996 0 0 0-1.41 0l-3.12 3.12-1.93-1.91-1.41 1.41 1.42 1.42L3 16.25V21h4.75l8.92-8.92 1.42 1.42 1.41-1.41-1.92-1.92 3.12-3.12c.4-.4.4-1.03.01-1.42zM6.92 19L5 17.08l8.06-8.06 1.92 1.92L6.92 19z"/></svg>
+      </button>
+      <button class="tool-btn" data-tool="text" title="Metin Aracı (T)">
+        <svg viewBox="0 0 24 24"><path d="M5 4v3h5.5v12h3V7H19V4z"/></svg>
+      </button>
+      <button class="tool-btn" data-tool="shape" title="Şekil Aracı (U)">
+        <svg viewBox="0 0 24 24"><path d="M3 5v14h18V5H3zm16 12H5V7h14v10z"/></svg>
+      </button>
+      <button class="tool-btn" data-tool="zoom" title="Yakınlaştırma (Z)">
+        <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+      </button>
+      <button class="tool-btn" data-tool="hand" title="El Aracı / Kaydır (H)">
+        <svg viewBox="0 0 24 24"><path d="M21 7.5V16c0 3.31-2.69 6-6 6h-2.5c-2.5 0-4.7-1.45-5.73-3.56L3.4 12.1a1.25 1.25 0 0 1 1.95-1.52l2.15 1.8V4.5a1.25 1.25 0 0 1 2.5 0V11h1V3.25a1.25 1.25 0 0 1 2.5 0V11h1V4.5a1.25 1.25 0 0 1 2.5 0V11h1V7.5a1.25 1.25 0 0 1 2.5 0z"/></svg>
+      </button>
+
+      <!-- Renk Kutucukları -->
+      <div class="color-swatches-tool">
+        <div class="swatch-swap" title="Renkleri Değiştir (X)" onclick="swapColors()">⇄</div>
+        <div class="swatch-bg" id="swatchBg" title="Arka Plan Rengi" onclick="document.getElementById('bgColorPicker').click()"></div>
+        <div class="swatch-fg" id="swatchFg" title="Ön Plan Rengi" onclick="document.getElementById('fgColorPicker').click()"></div>
+        <input type="color" id="fgColorPicker" style="display:none" value="#000000" />
+        <input type="color" id="bgColorPicker" style="display:none" value="#ffffff" />
+      </div>
+    </div>
+
+    <!-- Orta Tuval Çalışma Alanı -->
+    <div class="canvas-area" id="canvasArea">
+      <div class="canvas-wrapper" id="canvasWrapper">
+        <canvas id="displayCanvas" width="900" height="600"></canvas>
+        <canvas id="overlayCanvas" width="900" height="600"></canvas>
+        <input type="text" id="textInputOverlay" placeholder="Yazın ve Enter'a basın..." />
+      </div>
+    </div>
+
+    <!-- Sağ Paneller -->
+    <div class="right-panels">
+      <!-- Renk Paneli -->
+      <div class="panel">
+        <div class="panel-header">Renkler</div>
+        <div class="panel-body">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <span>Ön Plan:</span>
+            <input type="color" id="panelFgPicker" value="#000000" style="flex:1; height:24px; background:none; border:none; cursor:pointer;">
+            <span id="hexDisplay" style="font-family:monospace;">#000000</span>
+          </div>
+          <div class="color-palette" id="colorPalette"></div>
+        </div>
+      </div>
+
+      <!-- Geçmiş Paneli -->
+      <div class="panel history-panel">
+        <div class="panel-header">
+          <span>Geçmiş</span>
+          <div>
+            <button class="btn-small" onclick="undo()" title="Geri Al">↶</button>
+            <button class="btn-small" onclick="redo()" title="İleri Al">↷</button>
+          </div>
+        </div>
+        <div class="history-list" id="historyList"></div>
+      </div>
+
+      <!-- Katmanlar Paneli -->
+      <div class="panel layers-panel">
+        <div class="panel-header">Katmanlar</div>
+        <div class="layer-controls">
+          <select id="blendModeSelect" title="Karışım Modu">
+            <option value="source-over">Normal</option>
+            <option value="multiply">Çoğalt (Multiply)</option>
+            <option value="screen">Ekran (Screen)</option>
+            <option value="overlay">Kaplama (Overlay)</option>
+            <option value="darken">Koyulaştır (Darken)</option>
+            <option value="lighten">Açıklaştır (Lighten)</option>
+          </select>
+          <span style="font-size:11px;">Opaklık:</span>
+          <input type="range" id="layerOpacitySlider" min="0" max="100" value="100" style="width:65px; accent-color:var(--accent);" />
+        </div>
+        <div class="layers-list" id="layersList"></div>
+        <div class="layer-footer">
+          <button class="btn-small" onclick="moveLayerOrder(1)" title="Yukarı Taşı">▲</button>
+          <button class="btn-small" onclick="moveLayerOrder(-1)" title="Aşağı Taşı">▼</button>
+          <button class="btn-small" onclick="duplicateActiveLayer()" title="Katmanı Çoğalt">❐</button>
+          <button class="btn-small" onclick="addLayer()" title="Yeni Katman">+</button>
+          <button class="btn-small" onclick="deleteActiveLayer()" title="Katmanı Sil">🗑</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Alt Durum Çubuğu -->
+  <div class="statusbar">
+    <span id="statusZoom">Yakınlaştırma: %100</span>
+    <span id="statusSize">Belge: 900 x 600 px</span>
+    <span id="statusPos">X: 0, Y: 0</span>
+    <span id="statusLayer">Aktif Katman: Arka Plan</span>
+  </div>
+
+  <!-- Yeni Belge Modalı -->
+  <div class="modal-backdrop" id="newDocModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span>Yeni Belge Oluştur</span>
+        <span style="cursor:pointer" onclick="closeModal('newDocModal')">✕</span>
+      </div>
+      <div class="modal-body">
+        <div class="form-row">
+          <label>Genişlik (px):</label>
+          <input type="number" id="newDocW" value="900" min="50" max="4000" />
+        </div>
+        <div class="form-row">
+          <label>Yükseklik (px):</label>
+          <input type="number" id="newDocH" value="600" min="50" max="4000" />
+        </div>
+        <div class="form-row">
+          <label>Arka Plan:</label>
+          <select id="newDocBg" style="width:140px; background:var(--bg-dark); color:#fff; border:1px solid var(--border-light); padding:4px;">
+            <option value="white">Beyaz</option>
+            <option value="transparent">Şeffaf</option>
+            <option value="black">Siyah</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-small" onclick="closeModal('newDocModal')">İptal</button>
+        <button class="btn-primary" onclick="createNewDocumentFromModal()">Oluştur</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Parlaklık / Kontrast Modalı -->
+  <div class="modal-backdrop" id="adjustModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span>Parlaklık / Kontrast</span>
+        <span style="cursor:pointer" onclick="closeModal('adjustModal')">✕</span>
+      </div>
+      <div class="modal-body">
+        <div class="form-row">
+          <label>Parlaklık:</label>
+          <input type="range" id="adjBrightness" min="-100" max="100" value="0" />
+        </div>
+        <div class="form-row">
+          <label>Kontrast:</label>
+          <input type="range" id="adjContrast" min="-100" max="100" value="0" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-small" onclick="closeModal('adjustModal')">İptal</button>
+        <button class="btn-primary" onclick="applyBrightnessContrast()">Uygula</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- TEMEL DEĞİŞKENLER ---
+    const displayCanvas = document.getElementById('displayCanvas');
+    const displayCtx = displayCanvas.getContext('2d');
+    const overlayCanvas = document.getElementById('overlayCanvas');
+    const overlayCtx = overlayCanvas.getContext('2d');
+    const canvasWrapper = document.getElementById('canvasWrapper');
+    const canvasArea = document.getElementById('canvasArea');
+    const textInputOverlay = document.getElementById('textInputOverlay');
+
+    let docWidth = 900;
+    let docHeight = 600;
+    let zoom = 1;
+    let panX = 0;
+    let panY = 0;
+
+    let currentTool = 'brush';
+    let fgColor = '#000000';
+    let bgColor = '#ffffff';
+
+    // Araç Ayarları
+    const toolSettings = {
+      brushSize: 12,
+      brushOpacity: 100,
+      brushHardness: 100,
+      shapeType: 'rect',
+      shapeFill: false,
+      shapeStrokeWidth: 3,
+      fontSize: 32,
+      fontFamily: 'Arial',
+      tolerance: 30
+    };
+
+    // Katmanlar (Alttan üste sıralı: index 0 en altta)
+    let layers = [];
+    let activeLayerIndex = 0;
+    let layerCounter = 1;
+
+    // Geçmiş (History)
+    let history = [];
+    let historyIndex = -1;
+    const MAX_HISTORY = 20;
+
+    // Seçim Alanı (Marquee)
+    let selection = null; // { x, y, w, h }
+
+    // Çizim Durumu
+    let isDrawing = false;
+    let startX = 0, startY = 0;
+    let lastX = 0, lastY = 0;
+    let dragLayerSnapshot = null;
+    let panStart = { x: 0, y: 0 };
+
+    // --- BAŞLATMA ---
+    function init() {
+      initPalette();
+      createDocument(900, 600, 'white');
+      updateOptionsBar();
+      setupEvents();
+    }
+
+    function createDocument(w, h, bgMode) {
+      docWidth = w;
+      docHeight = h;
+      displayCanvas.width = w;
+      displayCanvas.height = h;
+      overlayCanvas.width = w;
+      overlayCanvas.height = h;
+
+      layers = [];
+      layerCounter = 1;
+      history = [];
+      historyIndex = -1;
+      selection = null;
+
+      const bgLayer = createLayerObject('Arka Plan');
+      if (bgMode === 'white') {
+        bgLayer.ctx.fillStyle = '#ffffff';
+        bgLayer.ctx.fillRect(0, 0, w, h);
+      } else if (bgMode === 'black') {
+        bgLayer.ctx.fillStyle = '#000000';
+        bgLayer.ctx.fillRect(0, 0, w, h);
+      }
+      layers.push(bgLayer);
+      activeLayerIndex = 0;
+
+      // Üstte boş bir çizim katmanı ekle
+      const drawLayer = createLayerObject('Katman 1');
+      layers.push(drawLayer);
+      activeLayerIndex = 1;
+
+      resetView();
+      saveHistory('Yeni Belge');
+      renderAll();
+      document.getElementById('statusSize').textContent = `Belge: ${w} x ${h} px`;
+    }
+
+    function createLayerObject(name) {
+      const c = document.createElement('canvas');
+      c.width = docWidth;
+      c.height = docHeight;
+      return {
+        id: Date.now() + Math.random(),
+        name: name || `Katman ${layerCounter++}`,
+        canvas: c,
+        ctx: c.getContext('2d', { willReadFrequently: true }),
+        visible: true,
+        opacity: 1,
+        blendMode: 'source-over'
+      };
+    }
+
+    // --- KOMPOZİT RENDER ---
+    function renderAll() {
+      displayCtx.clearRect(0, 0, docWidth, docHeight);
+      for (let i = 0; i < layers.length; i++) {
+        const layer = layers[i];
+        if (!layer.visible) continue;
+        displayCtx.save();
+        displayCtx.globalAlpha = layer.opacity;
+        displayCtx.globalCompositeOperation = layer.blendMode;
+        displayCtx.drawImage(layer.canvas, 0, 0);
+        displayCtx.restore();
+      }
+      renderOverlay();
+      renderLayersUI();
+      updateLayerControls();
+    }
+
+    function renderOverlay() {
+      overlayCtx.clearRect(0, 0, docWidth, docHeight);
+      if (selection) {
+        overlayCtx.save();
+        overlayCtx.strokeStyle = '#000';
+        overlayCtx.lineWidth = 1 / zoom;
+        overlayCtx.setLineDash([5, 5]);
+        overlayCtx.strokeRect(selection.x, selection.y, selection.w, selection.h);
+        overlayCtx.strokeStyle = '#fff';
+        overlayCtx.lineDashOffset = 5;
+        overlayCtx.strokeRect(selection.x, selection.y, selection.w, selection.h);
+        overlayCtx.restore();
+      }
+    }
+
+    // --- KATMAN İŞLEMLERİ ---
+    function addLayer() {
+      const l = createLayerObject(`Katman ${layerCounter++}`);
+      layers.splice(activeLayerIndex + 1, 0, l);
+      activeLayerIndex++;
+      saveHistory('Yeni Katman');
+      renderAll();
+    }
+
+    function deleteActiveLayer() {
+      if (layers.length <= 1) {
+        alert('En az bir katman kalmalıdır.');
+        return;
+      }
+      layers.splice(activeLayerIndex, 1);
+      if (activeLayerIndex >= layers.length) activeLayerIndex = layers.length - 1;
+      saveHistory('Katman Silindi');
+      renderAll();
+    }
+
+    function duplicateActiveLayer() {
+      const src = layers[activeLayerIndex];
+      const copy = createLayerObject(src.name + ' Kopya');
+      copy.ctx.drawImage(src.canvas, 0, 0);
+      copy.opacity = src.opacity;
+      copy.blendMode = src.blendMode;
+      layers.splice(activeLayerIndex + 1, 0, copy);
+      activeLayerIndex++;
+      saveHistory('Katman Çoğaltıldı');
+      renderAll();
+    }
+
+    function moveLayerOrder(dir) {
+      const target = activeLayerIndex + dir;
+      if (target < 0 || target >= layers.length) return;
+      const temp = layers[activeLayerIndex];
+      layers[activeLayerIndex] = layers[target];
+      layers[target] = temp;
+      activeLayerIndex = target;
+      saveHistory('Katman Sırası');
+      renderAll();
+    }
+
+    function renderLayersUI() {
+      const list = document.getElementById('layersList');
+      list.innerHTML = '';
+      // Photoshop gibi en üstteki katmanı liste başında göster
+      for (let i = layers.length - 1; i >= 0; i--) {
+        const l = layers[i];
+        const item = document.createElement('div');
+        item.className = 'layer-item' + (i === activeLayerIndex ? ' active' : '');
+
+        const vis = document.createElement('span');
+        vis.className = 'layer-vis' + (l.visible ? ' visible' : '');
+        vis.textContent = l.visible ? '👁' : '—';
+        vis.onclick = (e) => {
+          e.stopPropagation();
+          l.visible = !l.visible;
+          renderAll();
+        };
+
+        const thumb = document.createElement('img');
+        thumb.className = 'layer-thumb';
+        thumb.src = l.canvas.toDataURL();
+
+        const name = document.createElement('span');
+        name.className = 'layer-name';
+        name.textContent = l.name;
+        name.ondblclick = (e) => {
+          e.stopPropagation();
+          const newName = prompt('Katman Adı:', l.name);
+          if (newName) { l.name = newName; renderLayersUI(); }
+        };
+
+        item.onclick = () => {
+          activeLayerIndex = i;
+          renderAll();
+        };
+
+        item.append(vis, thumb, name);
+        list.appendChild(item);
+      }
+      document.getElementById('statusLayer').textContent = `Aktif Katman: ${layers[activeLayerIndex].name}`;
+    }
+
+    function updateLayerControls() {
+      const l = layers[activeLayerIndex];
+      document.getElementById('blendModeSelect').value = l.blendMode;
+      document.getElementById('layerOpacitySlider').value = Math.round(l.opacity * 100);
+    }
+
+    // --- GEÇMİŞ (UNDO / REDO) ---
+    function saveHistory(actionName) {
+      // Gelecekteki dalları sil
+      history = history.slice(0, historyIndex + 1);
+
+      const snapshot = {
+        action: actionName,
+        activeLayerIndex: activeLayerIndex,
+        layers: layers.map(l => {
+          const c = document.createElement('canvas');
+          c.width = l.canvas.width;
+          c.height = l.canvas.height;
+          c.getContext('2d').drawImage(l.canvas, 0, 0);
+          return {
+            id: l.id,
+            name: l.name,
+            visible: l.visible,
+            opacity: l.opacity,
+            blendMode: l.blendMode,
+            canvas: c
+          };
+        })
+      };
+
+      history.push(snapshot);
+      if (history.length > MAX_HISTORY) {
+        history.shift();
+      }
+      historyIndex = history.length - 1;
+      renderHistoryUI();
+    }
+
+    function restoreHistory(idx) {
+      if (idx < 0 || idx >= history.length) return;
+      historyIndex = idx;
+      const snap = history[idx];
+      activeLayerIndex = Math.min(snap.activeLayerIndex, snap.layers.length - 1);
+      layers = snap.layers.map(sl => {
+        const c = document.createElement('canvas');
+        c.width = sl.canvas.width;
+        c.height = sl.canvas.height;
+        const ctx = c.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(sl.canvas, 0, 0);
+        return {
+          id: sl.id,
+          name: sl.name,
+          visible: sl.visible,
+          opacity: sl.opacity,
+          blendMode: sl.blendMode,
+          canvas: c,
+          ctx: ctx
+        };
+      });
+      renderAll();
+      renderHistoryUI();
+    }
+
+    function undo() {
+      if (historyIndex > 0) restoreHistory(historyIndex - 1);
+    }
+
+    function redo() {
+      if (historyIndex < history.length - 1) restoreHistory(historyIndex + 1);
+    }
+
+    function renderHistoryUI() {
+      const list = document.getElementById('historyList');
+      list.innerHTML = '';
+      history.forEach((h, i) => {
+        const div = document.createElement('div');
+        div.className = 'history-item' + (i === historyIndex ? ' active' : (i > historyIndex ? ' future' : ''));
+        div.textContent = h.action;
+        div.onclick = () => restoreHistory(i);
+        list.appendChild(div);
+      });
+      list.scrollTop = list.scrollHeight;
+    }
+
+    // --- SEÇENEK ÇUBUĞU (OPTIONS BAR) ---
+    function updateOptionsBar() {
+      const bar = document.getElementById('optionsBar');
+      bar.innerHTML = '';
+
+      if (currentTool === 'brush' || currentTool === 'eraser') {
+        bar.innerHTML = `
+          <div class="opt-group">
+            <span>Boyut:</span>
+            <input type="range" min="1" max="150" value="${toolSettings.brushSize}" oninput="toolSettings.brushSize=+this.value; this.nextElementSibling.textContent=this.value+'px'">
+            <span>${toolSettings.brushSize}px</span>
+          </div>
+          <div class="opt-group">
+            <span>Opaklık:</span>
+            <input type="range" min="1" max="100" value="${toolSettings.brushOpacity}" oninput="toolSettings.brushOpacity=+this.value; this.nextElementSibling.textContent=this.value+'%'">
+            <span>${toolSettings.brushOpacity}%</span>
+          </div>
+          <div class="opt-group">
+            <span>Sertlik:</span>
+            <input type="range" min="10" max="100" value="${toolSettings.brushHardness}" oninput="toolSettings.brushHardness=+this.value; this.nextElementSibling.textContent=this.value+'%'">
+            <span>${toolSettings.brushHardness}%</span>
+          </div>
+        `;
+      } else if (currentTool === 'shape') {
+        bar.innerHTML = `
+          <div class="opt-group">
+            <span>Şekil:</span>
+            <select onchange="toolSettings.shapeType=this.value">
+              <option value="rect" ${toolSettings.shapeType==='rect'?'selected':''}>Dikdörtgen</option>
+              <option value="circle" ${toolSettings.shapeType==='circle'?'selected':''}>Elips / Daire</option>
+              <option value="line" ${toolSettings.shapeType==='line'?'selected':''}>Çizgi</option>
+            </select>
+          </div>
+          <div class="opt-group">
+            <label><input type="checkbox" ${toolSettings.shapeFill?'checked':''} onchange="toolSettings.shapeFill=this.checked"> İçi Dolu</label>
+          </div>
+          <div class="opt-group">
+            <span>Çizgi Kalınlığı:</span>
+            <input type="number" min="1" max="50" value="${toolSettings.shapeStrokeWidth}" onchange="toolSettings.shapeStrokeWidth=+this.value" style="width:50px">
+          </div>
+        `;
+      } else if (currentTool === 'text') {
+        bar.innerHTML = `
+          <div class="opt-group">
+            <span>Font:</span>
+            <select onchange="toolSettings.fontFamily=this.value">
+              <option value="Arial" ${toolSettings.fontFamily==='Arial'?'selected':''}>Arial</option>
+              <option value="Georgia" ${toolSettings.fontFamily==='Georgia'?'selected':''}>Georgia</option>
+              <option value="Courier New" ${toolSettings.fontFamily==='Courier New'?'selected':''}>Courier New</option>
+              <option value="Impact" ${toolSettings.fontFamily==='Impact'?'selected':''}>Impact</option>
+            </select>
+          </div>
+          <div class="opt-group">
+            <span>Boyut:</span>
+            <input type="number" min="8" max="200" value="${toolSettings.fontSize}" onchange="toolSettings.fontSize=+this.value" style="width:55px"> px
+          </div>
+        `;
+      } else if (currentTool === 'bucket') {
+        bar.innerHTML = `
+          <div class="opt-group">
+            <span>Tolerans:</span>
+            <input type="range" min="0" max="150" value="${toolSettings.tolerance}" oninput="toolSettings.tolerance=+this.value; this.nextElementSibling.textContent=this.value">
+            <span>${toolSettings.tolerance}</span>
+          </div>
+        `;
+      } else if (currentTool === 'marquee') {
+        bar.innerHTML = `
+          <div class="opt-group">
+            <button class="btn-small" onclick="cropToSelection()">Seçime Kırp (Crop)</button>
+            <button class="btn-small" onclick="deselect()">Seçimi Kaldır</button>
+          </div>
+        `;
+      } else if (currentTool === 'zoom') {
+        bar.innerHTML = `
+          <div class="opt-group">
+            <button class="btn-small" onclick="setZoom(zoom+0.25)">Yakınlaştır (+)</button>
+            <button class="btn-small" onclick="setZoom(zoom-0.25)">Uzaklaştır (-)</button>
+            <button class="btn-small" onclick="resetView()">%100 Sığdır</button>
+          </div>
+        `;
+      } else {
+        bar.innerHTML = `<span style="color:var(--text-muted)">Aktif Araç: ${currentTool.toUpperCase()} — Katmanı tuval üzerinde sürükleyebilir veya düzenleyebilirsiniz.</span>`;
+      }
+    }
+
+    // --- OLAY DİNLEYİCİLERİ VE ÇİZİM MANTIĞI ---
+    function getCanvasCoords(e) {
+      const rect = displayCanvas.getBoundingClientRect();
+      return {
+        x: (e.clientX - rect.left) * (docWidth / rect.width),
+        y: (e.clientY - rect.top) * (docHeight / rect.height)
+      };
+    }
+
+    function setupEvents() {
+      // Araç Seçimi
+      document.querySelectorAll('.tool-btn').forEach(btn => {
+        btn.addEventListener('click', () => selectTool(btn.dataset.tool));
+      });
+
+      // Renk Seçiciler
+      document.getElementById('fgColorPicker').addEventListener('input', e => setFgColor(e.target.value));
+      document.getElementById('panelFgPicker').addEventListener('input', e => setFgColor(e.target.value));
+      document.getElementById('bgColorPicker').addEventListener('input', e => setBgColor(e.target.value));
+
+      // Katman Kontrolleri
+      document.getElementById('blendModeSelect').addEventListener('change', e => {
+        layers[activeLayerIndex].blendMode = e.target.value;
+        renderAll();
+      });
+      document.getElementById('layerOpacitySlider').addEventListener('input', e => {
+        layers[activeLayerIndex].opacity = e.target.value / 100;
+        renderAll();
+      });
+
+      // Dosya Yükleme
+      document.getElementById('fileInput').addEventListener('change', handleFileUpload);
+
+      // Tuval Fare Olayları
+      canvasArea.addEventListener('mousedown', onMouseDown);
+      window.addEventListener('mousemove', onMouseMove);
+      window.addEventListener('mouseup', onMouseUp);
+
+      // Tekerlek ile Zoom
+      canvasArea.addEventListener('wheel', e => {
+        if (e.ctrlKey || currentTool === 'zoom') {
+          e.preventDefault();
+          const delta = e.deltaY < 0 ? 0.1 : -0.1;
+          setZoom(zoom + delta);
+        }
+      }, { passive: false });
+
+      // Metin Girişi Tamamlama
+      textInputOverlay.addEventListener('keydown', e => {
+        if (e.key === 'Enter') {
+          commitText();
+        } else if (e.key === 'Escape') {
+          textInputOverlay.style.display = 'none';
+          textInputOverlay.value = '';
+        }
+      });
+
+      // Klavye Kısayolları
+      window.addEventListener('keydown', e => {
+        if (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'SELECT') return;
+
+        if (e.ctrlKey && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
+        if (e.ctrlKey && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
+        if (e.ctrlKey && e.key.toLowerCase() === 'd') { e.preventDefault(); deselect(); return; }
+        if (e.ctrlKey && e.key === '0') { e.preventDefault(); resetView(); return; }
+        if (e.key === 'Delete') { clearSelectionOrLayer(); return; }
+
+        const keyMap = {
+          'v': 'move', 'm': 'marquee', 'b': 'brush', 'e': 'eraser',
+          'g': 'bucket', 'i': 'eyedropper', 't': 'text', 'u': 'shape',
+          'z': 'zoom', 'h': 'hand'
+        };
+        const k = e.key.toLowerCase();
+        if (keyMap[k]) selectTool(keyMap[k]);
+        if (k === 'x') swapColors();
+        if (k === '[') { toolSettings.brushSize = Math.max(1, toolSettings.brushSize - 4); updateOptionsBar(); }
+        if (k === ']') { toolSettings.brushSize = Math.min(150, toolSettings.brushSize + 4); updateOptionsBar(); }
+      });
+    }
+
+    function selectTool(tool) {
+      currentTool = tool;
+      document.querySelectorAll('.tool-btn').forEach(b => b.classList.toggle('active', b.dataset.tool === tool));
+      updateOptionsBar();
+      const cursorMap = {
+        move: 'move', hand: 'grab', zoom: 'zoom-in', text: 'text', eyedropper: 'crosshair'
+      };
+      canvasArea.style.cursor = cursorMap[tool] || 'crosshair';
+    }
+
+    function onMouseDown(e) {
+      if (e.target === textInputOverlay) return;
+      if (textInputOverlay.style.display === 'block') commitText();
+
+      const pos = getCanvasCoords(e);
+      startX = pos.x;
+      startY = pos.y;
+      lastX = pos.x;
+      lastY = pos.y;
+
+      if (currentTool === 'hand') {
+        isDrawing = true;
+        panStart = { x: e.clientX - panX, y: e.clientY - panY };
+        canvasArea.style.cursor = 'grabbing';
+        return;
+      }
+
+      if (currentTool === 'zoom') {
+        setZoom(e.altKey ? zoom - 0.25 : zoom + 0.25);
+        return;
+      }
+
+      // Tuval dışına tıklandıysa ve çizim aracıysa işlem yapma
+      if (pos.x < 0 || pos.y < 0 || pos.x > docWidth || pos.y > docHeight) {
+        if (currentTool !== 'marquee') return;
+      }
+
+      const layer = layers[activeLayerIndex];
+      const ctx = layer.ctx;
+
+      if (currentTool === 'eyedropper') {
+        const px = displayCtx.getImageData(Math.floor(pos.x), Math.floor(pos.y), 1, 1).data;
+        if (px[3] > 0) {
+          setFgColor(rgbToHex(px[0], px[1], px[2]));
+        }
+        return;
+      }
+
+      if (currentTool === 'bucket') {
+        floodFill(layer, Math.floor(pos.x), Math.floor(pos.y), fgColor, toolSettings.tolerance);
+        saveHistory('Boya Kovası');
+        renderAll();
+        return;
+      }
+
+      if (currentTool === 'text') {
+        const rect = canvasWrapper.getBoundingClientRect();
+        textInputOverlay.style.left = (pos.x) + 'px';
+        textInputOverlay.style.top = (pos.y) + 'px';
+        textInputOverlay.style.fontSize = toolSettings.fontSize + 'px';
+        textInputOverlay.style.fontFamily = toolSettings.fontFamily;
+        textInputOverlay.style.color = fgColor;
+        textInputOverlay.style.display = 'block';
+        textInputOverlay.value = '';
+        setTimeout(() => textInputOverlay.focus(), 10);
+        return;
+      }
+
+      isDrawing = true;
+
+      if (currentTool === 'move') {
+        dragLayerSnapshot = document.createElement('canvas');
+        dragLayerSnapshot.width = docWidth;
+        dragLayerSnapshot.height = docHeight;
+        dragLayerSnapshot.getContext('2d').drawImage(layer.canvas, 0, 0);
+        return;
+      }
+
+      if (currentTool === 'brush' || currentTool === 'eraser') {
+        drawBrushDab(ctx, pos.x, pos.y);
+        renderAll();
+      }
+    }
+
+    function onMouseMove(e) {
+      const pos = getCanvasCoords(e);
+      document.getElementById('statusPos').textContent = `X: ${Math.round(pos.x)}, Y: ${Math.round(pos.y)}`;
+
+      if (!isDrawing) return;
+
+      if (currentTool === 'hand') {
+        panX = e.clientX - panStart.x;
+        panY = e.clientY - panStart.y;
+        updateTransform();
+        return;
+      }
+
+      const layer = layers[activeLayerIndex];
+      const ctx = layer.ctx;
+
+      if (currentTool === 'move') {
+        const dx = pos.x - startX;
+        const dy = pos.y - startY;
+        ctx.clearRect(0, 0, docWidth, docHeight);
+        ctx.drawImage(dragLayerSnapshot, dx, dy);
+        renderAll();
+        return;
+      }
+
+      if (currentTool === 'brush' || currentTool === 'eraser') {
+        drawBrushStroke(ctx, lastX, lastY, pos.x, pos.y);
+        lastX = pos.x;
+        lastY = pos.y;
+        renderAll();
+        return;
+      }
+
+      if (currentTool === 'marquee') {
+        selection = {
+          x: Math.min(startX, pos.x),
+          y: Math.min(startY, pos.y),
+          w: Math.abs(pos.x - startX),
+          h: Math.abs(pos.y - startY)
+        };
+        renderOverlay();
+        return;
+      }
+
+      if (currentTool === 'shape') {
+        overlayCtx.clearRect(0, 0, docWidth, docHeight);
+        drawShape(overlayCtx, startX, startY, pos.x, pos.y);
+      }
+    }
+
+    function onMouseUp(e) {
+      if (!isDrawing) return;
+      isDrawing = false;
+
+      if (currentTool === 'hand') {
+        canvasArea.style.cursor = 'grab';
+        return;
+      }
+
+      const pos = getCanvasCoords(e);
+      const layer = layers[activeLayerIndex];
+
+      if (currentTool === 'move') {
+        saveHistory('Katman Taşıma');
+        renderAll();
+      } else if (currentTool === 'brush') {
+        saveHistory('Fırça Çizimi');
+        renderLayersUI();
+      } else if (currentTool === 'eraser') {
+        saveHistory('Silgi');
+        renderLayersUI();
+      } else if (currentTool === 'marquee') {
+        if (selection && (selection.w < 3 || selection.h < 3)) {
+          selection = null;
+          renderOverlay();
+        }
+      } else if (currentTool === 'shape') {
+        overlayCtx.clearRect(0, 0, docWidth, docHeight);
+        drawShape(layer.ctx, startX, startY, pos.x, pos.y);
+        saveHistory('Şekil Ekleme');
+        renderAll();
+      }
+    }
+
+    // --- FIRÇA & SİLGİ MOTORU ---
+    function drawBrushStroke(ctx, x1, y1, x2, y2) {
+      const dist = Math.hypot(x2 - x1, y2 - y1);
+      const step = Math.max(1, toolSettings.brushSize / 6);
+      const steps = Math.ceil(dist / step);
+      for (let i = 0; i <= steps; i++) {
+        const t = steps === 0 ? 0 : i / steps;
+        const x = x1 + (x2 - x1) * t;
+        const y = y1 + (y2 - y1) * t;
+        drawBrushDab(ctx, x, y);
+      }
+    }
+
+    function drawBrushDab(ctx, x, y) {
+      // Seçim varsa kırp
+      ctx.save();
+      if (selection) {
+        ctx.beginPath();
+        ctx.rect(selection.x, selection.y, selection.w, selection.h);
+        ctx.clip();
+      }
+
+      const r = toolSettings.brushSize / 2;
+      const alpha = toolSettings.brushOpacity / 100;
+      const hardness = toolSettings.brushHardness / 100;
+
+      if (currentTool === 'eraser') {
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = '#000';
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.globalAlpha = alpha;
+        if (hardness < 0.95 && r > 1) {
+          const grad = ctx.createRadialGradient(x, y, r * hardness * 0.8, x, y, r);
+          grad.addColorStop(0, fgColor);
+          grad.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = grad;
+        } else {
+          ctx.fillStyle = fgColor;
+        }
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // --- ŞEKİL ÇİZİMİ ---
+    function drawShape(ctx, x1, y1, x2, y2) {
+      ctx.save();
+      ctx.strokeStyle = fgColor;
+      ctx.fillStyle = fgColor;
+      ctx.lineWidth = toolSettings.shapeStrokeWidth;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      const w = x2 - x1;
+      const h = y2 - y1;
+
+      ctx.beginPath();
+      if (toolSettings.shapeType === 'rect') {
+        ctx.rect(x1, y1, w, h);
+      } else if (toolSettings.shapeType === 'circle') {
+        ctx.ellipse(x1 + w / 2, y1 + h / 2, Math.abs(w / 2), Math.abs(h / 2), 0, 0, Math.PI * 2);
+      } else if (toolSettings.shapeType === 'line') {
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+        ctx.restore();
+        return;
+      }
+
+      if (toolSettings.shapeFill) ctx.fill();
+      else ctx.stroke();
+      ctx.restore();
+    }
+
+    // --- METİN EKLEME ---
+    function commitText() {
+      const text = textInputOverlay.value.trim();
+      const x = parseFloat(textInputOverlay.style.left);
+      const y = parseFloat(textInputOverlay.style.top);
+      textInputOverlay.style.display = 'none';
+      textInputOverlay.value = '';
+
+      if (!text) return;
+      const ctx = layers[activeLayerIndex].ctx;
+      ctx.save();
+      ctx.font = `${toolSettings.fontSize}px ${toolSettings.fontFamily}`;
+      ctx.fillStyle = fgColor;
+      ctx.textBaseline = 'top';
+      ctx.fillText(text, x, y);
+      ctx.restore();
+      saveHistory('Metin Ekleme');
+      renderAll();
+    }
+
+    // --- BOYA KOVASI (SCANLINE FLOOD FILL) ---
+    function floodFill(layer, startX, startY, fillHex, tolerance) {
+      if (startX < 0 || startY < 0 || startX >= docWidth || startY >= docHeight) return;
+      const ctx = layer.ctx;
+      const imgData = ctx.getImageData(0, 0, docWidth, docHeight);
+      const data = imgData.data;
+
+      const targetIdx = (startY * docWidth + startX) * 4;
+      const tr = data[targetIdx], tg = data[targetIdx + 1], tb = data[targetIdx + 2], ta = data[targetIdx + 3];
+
+      const fillRgb = hexToRgb(fillHex);
+      if (tr === fillRgb.r && tg === fillRgb.g && tb === fillRgb.b && ta === 255) return;
+
+      const visited = new Uint8Array(docWidth * docHeight);
+      const stack = [startX, startY];
+
+      function match(idx) {
+        return Math.abs(data[idx] - tr) <= tolerance &&
+               Math.abs(data[idx + 1] - tg) <= tolerance &&
+               Math.abs(data[idx + 2] - tb) <= tolerance &&
+               Math.abs(data[idx + 3] - ta) <= tolerance;
+      }
+
+      while (stack.length > 0) {
+        const y = stack.pop();
+        const x = stack.pop();
+        const pIdx = y * docWidth + x;
+        if (x < 0 || x >= docWidth || y < 0 || y >= docHeight || visited[pIdx]) continue;
+        const idx = pIdx * 4;
+        if (!match(idx)) continue;
+
+        visited[pIdx] = 1;
+        data[idx] = fillRgb.r;
+        data[idx + 1] = fillRgb.g;
+        data[idx + 2] = fillRgb.b;
+        data[idx + 3] = 255;
+
+        stack.push(x + 1, y, x - 1, y, x, y + 1, x, y - 1);
+      }
+      ctx.putImageData(imgData, 0, 0);
+    }
+
+    // --- FİLTRELER VE DÜZENLEME ---
+    function applyFilter(type) {
+      const layer = layers[activeLayerIndex];
+      const ctx = layer.ctx;
+
+      if (type === 'blur') {
+        const temp = document.createElement('canvas');
+        temp.width = docWidth; temp.height = docHeight;
+        const tctx = temp.getContext('2d');
+        tctx.filter = 'blur(4px)';
+        tctx.drawImage(layer.canvas, 0, 0);
+        ctx.clearRect(0, 0, docWidth, docHeight);
+        ctx.drawImage(temp, 0, 0);
+        saveHistory('Bulanıklık Filtresi');
+        renderAll();
+        return;
+      }
+
+      const imgData = ctx.getImageData(0, 0, docWidth, docHeight);
+      const d = imgData.data;
+
+      if (type === 'sharpen') {
+        const weights = [0, -1, 0, -1, 5, -1, 0, -1, 0];
+        const copy = new Uint8ClampedArray(d);
+        for (let y = 1; y < docHeight - 1; y++) {
+          for (let x = 1; x < docWidth - 1; x++) {
+            for (let c = 0; c < 3; c++) {
+              let sum = 0;
+              for (let ky = -1; ky <= 1; ky++) {
+                for (let kx = -1; kx <= 1; kx++) {
+                  const idx = ((y + ky) * docWidth + (x + kx)) * 4 + c;
+                  sum += copy[idx] * weights[(ky + 1) * 3 + (kx + 1)];
+                }
+              }
+              d[(y * docWidth + x) * 4 + c] = Math.min(255, Math.max(0, sum));
+            }
+          }
+        }
+      } else {
+        for (let i = 0; i < d.length; i += 4) {
+          if (d[i + 3] === 0) continue;
+          const r = d[i], g = d[i + 1], b = d[i + 2];
+          if (type === 'grayscale') {
+            const avg = 0.299 * r + 0.587 * g + 0.114 * b;
+            d[i] = d[i + 1] = d[i + 2] = avg;
+          } else if (type === 'invert') {
+            d[i] = 255 - r; d[i + 1] = 255 - g; d[i + 2] = 255 - b;
+          } else if (type === 'sepia') {
+            d[i] = Math.min(255, r * 0.393 + g * 0.769 + b * 0.189);
+            d[i + 1] = Math.min(255, r * 0.349 + g * 0.686 + b * 0.168);
+            d[i + 2] = Math.min(255, r * 0.272 + g * 0.534 + b * 0.131);
+          }
+        }
+      }
+
+      ctx.putImageData(imgData, 0, 0);
+      saveHistory('Filtre: ' + type);
+      renderAll();
+    }
+
+    function applyBrightnessContrast() {
+      const b = parseInt(document.getElementById('adjBrightness').value);
+      const c = parseInt(document.getElementById('adjContrast').value);
+      const factor = (259 * (c + 255)) / (255 * (259 - c));
+
+      const layer = layers[activeLayerIndex];
+      const imgData = layer.ctx.getImageData(0, 0, docWidth, docHeight);
+      const d = imgData.data;
+
+      for (let i = 0; i < d.length; i += 4) {
+        if (d[i + 3] === 0) continue;
+        for (let k = 0; k < 3; k++) {
+          let val = d[i + k] + b;
+          val = factor * (val - 128) + 128;
+          d[i + k] = Math.min(255, Math.max(0, val));
+        }
+      }
+      layer.ctx.putImageData(imgData, 0, 0);
+      closeModal('adjustModal');
+      document.getElementById('adjBrightness').value = 0;
+      document.getElementById('adjContrast').value = 0;
+      saveHistory('Parlaklık/Kontrast');
+      renderAll();
+    }
+
+    function flipDocument(dir) {
+      layers.forEach(l => {
+        const temp = document.createElement('canvas');
+        temp.width = docWidth; temp.height = docHeight;
+        const tctx = temp.getContext('2d');
+        tctx.save();
+        if (dir === 'horizontal') {
+          tctx.translate(docWidth, 0);
+          tctx.scale(-1, 1);
+        } else {
+          tctx.translate(0, docHeight);
+          tctx.scale(1, -1);
+        }
+        tctx.drawImage(l.canvas, 0, 0);
+        tctx.restore();
+        l.ctx.clearRect(0, 0, docWidth, docHeight);
+        l.ctx.drawImage(temp, 0, 0);
+      });
+      saveHistory('Belgeyi Çevir');
+      renderAll();
+    }
+
+    function cropToSelection() {
+      if (!selection) return;
+      const sx = Math.max(0, Math.round(selection.x));
+      const sy = Math.max(0, Math.round(selection.y));
+      const sw = Math.min(docWidth - sx, Math.round(selection.w));
+      const sh = Math.min(docHeight - sy, Math.round(selection.h));
+      if (sw < 10 || sh < 10) return;
+
+      layers.forEach(l => {
+        const temp = document.createElement('canvas');
+        temp.width = sw; temp.height = sh;
+        temp.getContext('2d').drawImage(l.canvas, sx, sy, sw, sh, 0, 0, sw, sh);
+        l.canvas.width = sw; l.canvas.height = sh;
+        l.ctx = l.canvas.getContext('2d', { willReadFrequently: true });
+        l.ctx.drawImage(temp, 0, 0);
+      });
+
+      docWidth = sw; docHeight = sh;
+      displayCanvas.width = sw; displayCanvas.height = sh;
+      overlayCanvas.width = sw; overlayCanvas.height = sh;
+      selection = null;
+      document.getElementById('statusSize').textContent = `Belge: ${sw} x ${sh} px`;
+      saveHistory('Kırpma (Crop)');
+      renderAll();
+    }
+
+    function clearSelectionOrLayer() {
+      const ctx = layers[activeLayerIndex].ctx;
+      if (selection) {
+        ctx.clearRect(selection.x, selection.y, selection.w, selection.h);
+        saveHistory('Seçimi Sil');
+      } else {
+        ctx.clearRect(0, 0, docWidth, docHeight);
+        saveHistory('Katmanı Temizle');
+      }
+      renderAll();
+    }
+
+    function fillActiveLayer(color) {
+      const ctx = layers[activeLayerIndex].ctx;
+      ctx.fillStyle = color;
+      if (selection) ctx.fillRect(selection.x, selection.y, selection.w, selection.h);
+      else ctx.fillRect(0, 0, docWidth, docHeight);
+      saveHistory('Alan Doldurma');
+      renderAll();
+    }
+
+    function deselect() {
+      selection = null;
+      renderOverlay();
+    }
+
+    // --- DOSYA AÇMA & DIŞA AKTARMA ---
+    function handleFileUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          const newL = createLayerObject(file.name.slice(0, 20));
+          // Görseli tuvale sığdır veya orijinal boyutta çiz
+          const scale = Math.min(1, docWidth / img.width, docHeight / img.height);
+          const w = img.width * scale;
+          const h = img.height * scale;
+          newL.ctx.drawImage(img, (docWidth - w) / 2, (docHeight - h) / 2, w, h);
+          layers.splice(activeLayerIndex + 1, 0, newL);
+          activeLayerIndex++;
+          saveHistory('Resim Eklendi');
+          renderAll();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    }
+
+    function exportImage(format) {
+      const link = document.createElement('a');
+      link.download = `photoshop-calisma.${format}`;
+      if (format === 'jpeg') {
+        const temp = document.createElement('canvas');
+        temp.width = docWidth; temp.height = docHeight;
+        const tctx = temp.getContext('2d');
+        tctx.fillStyle = '#ffffff';
+        tctx.fillRect(0, 0, docWidth, docHeight);
+        tctx.drawImage(displayCanvas, 0, 0);
+        link.href = temp.toDataURL('image/jpeg', 0.92);
+      } else {
+        link.href = displayCanvas.toDataURL('image/png');
+      }
+      link.click();
+    }
+
+    // --- ZOOM & PAN ---
+    function setZoom(val) {
+      zoom = Math.min(5, Math.max(0.15, val));
+      updateTransform();
+      document.getElementById('statusZoom').textContent = `Yakınlaştırma: %${Math.round(zoom * 100)}`;
+    }
+
+    function resetView() {
+      zoom = 1;
+      panX = 0;
+      panY = 0;
+      updateTransform();
+      document.getElementById('statusZoom').textContent = `Yakınlaştırma: %100`;
+    }
+
+    function updateTransform() {
+      canvasWrapper.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+    }
+
+    // --- RENK YARDIMCILARI ---
+    function initPalette() {
+      const colors = [
+        '#000000','#444444','#888888','#cccccc','#ffffff','#ff0000','#ff6600','#ffcc00',
+        '#ffff00','#99ff00','#00cc00','#00ffcc','#00ccff','#0066ff','#0000ff','#6600ff',
+        '#cc00ff','#ff0099','#800000','#804000','#808000','#008000','#008080','#000080'
+      ];
+      const pal = document.getElementById('colorPalette');
+      colors.forEach(c => {
+        const div = document.createElement('div');
+        div.className = 'palette-item';
+        div.style.backgroundColor = c;
+        div.onclick = () => setFgColor(c);
+        pal.appendChild(div);
+      });
+    }
+
+    function setFgColor(c) {
+      fgColor = c;
+      document.getElementById('swatchFg').style.backgroundColor = c;
+      document.getElementById('fgColorPicker').value = c;
+      document.getElementById('panelFgPicker').value = c;
+      document.getElementById('hexDisplay').textContent = c.toUpperCase();
+    }
+
+    function setBgColor(c) {
+      bgColor = c;
+      document.getElementById('swatchBg').style.backgroundColor = c;
+      document.getElementById('bgColorPicker').value = c;
+    }
+
+    function swapColors() {
+      const temp = fgColor;
+      setFgColor(bgColor);
+      setBgColor(temp);
+    }
+
+    function hexToRgb(hex) {
+      const res = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+      return res ? { r: parseInt(res[1], 16), g: parseInt(res[2], 16), b: parseInt(res[3], 16) } : { r: 0, g: 0, b: 0 };
+    }
+
+    function rgbToHex(r, g, b) {
+      return "#" + [r, g, b].map(x => x.toString(16).padStart(2, '0')).join('');
+    }
+
+    // --- MODALLAR ---
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    function createNewDocumentFromModal() {
+      const w = parseInt(document.getElementById('newDocW').value) || 900;
+      const h = parseInt(document.getElementById('newDocH').value) || 600;
+      const bg = document.getElementById('newDocBg').value;
+      closeModal('newDocModal');
+      createDocument(w, h, bg);
+    }
+
+    // Başlat
+    init();
+  </script>
+</body>
+</html>
