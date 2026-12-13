@@ -1,0 +1,1428 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2 Katlı Sahil Evi - Garaj, Araba, İskele ve Jetski</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body { overflow: hidden; font-family: 'Segoe UI', system-ui, sans-serif; background: #dbe6ef; color: #fff; }
+    #hud {
+      position: fixed; top: 14px; left: 14px; z-index: 10;
+      background: rgba(15, 18, 22, 0.78); backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 10px;
+      padding: 12px 15px; font-size: 12.5px; line-height: 1.55;
+    }
+    #hud b { color: #f4c48b; }
+    #prompt {
+      position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%); z-index: 10;
+      background: rgba(15, 18, 22, 0.85); border: 1px solid rgba(244, 196, 139, 0.45);
+      border-radius: 8px; padding: 8px 16px; font-size: 13px; color: #f4c48b;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+<div id="hud">
+  <b>2 Katlı Sahil Evi (Garaj & Araba | Balkonlar | İskele & Jetski)</b><br>
+  <b>W A S D:</b> Yürü / Sür &nbsp;|&nbsp; <b>Mouse Sürükle / Tıkla:</b> Etrafa Bak &nbsp;|&nbsp; <b>E:</b> Kapı / Araca Bin-İn
+</div>
+<div id="prompt"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// 1. SAHNE VE RENDERER
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xdbe6ef);
+scene.fog = new THREE.Fog(0xdbe6ef, 45, 220);
+
+const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.08, 280);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.88;
+document.body.appendChild(renderer.domElement);
+
+// 2. MALZEMELER
+const mats = {
+  wall: new THREE.MeshStandardMaterial({ color: 0xeae6de, roughness: 0.92 }),
+  floor: new THREE.MeshStandardMaterial({ color: 0xb88b5e, roughness: 0.65 }),
+  woodDark: new THREE.MeshStandardMaterial({ color: 0x5b3f29, roughness: 0.7 }),
+  woodLight: new THREE.MeshStandardMaterial({ color: 0xd4ae80, roughness: 0.65 }),
+  mattress: new THREE.MeshStandardMaterial({ color: 0xf4f4f2, roughness: 0.88 }),
+  blanket: new THREE.MeshStandardMaterial({ color: 0x4c6b8a, roughness: 0.9 }),
+  pillow: new THREE.MeshStandardMaterial({ color: 0xe6e2da, roughness: 0.9 }),
+  metal: new THREE.MeshStandardMaterial({ color: 0x22262b, roughness: 0.45, metalness: 0.6 }),
+  chrome: new THREE.MeshStandardMaterial({ color: 0xcfd4d9, roughness: 0.22, metalness: 0.88 }),
+  chairSeat: new THREE.MeshStandardMaterial({ color: 0x393e46, roughness: 0.82 }),
+  exitDoor: new THREE.MeshStandardMaterial({ color: 0x4a4e54, roughness: 0.6 }),
+  handle: new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.25, metalness: 0.85 }),
+  screen: new THREE.MeshStandardMaterial({ color: 0x162230, emissive: 0x2b507a, emissiveIntensity: 0.55 }),
+  glass: new THREE.MeshStandardMaterial({ color: 0xcce4f0, roughness: 0.15, transparent: true, opacity: 0.35 }),
+
+  // Merdiven, Balkon, Garaj, Araba, Sahil, Deniz ve Jetski
+  stairBody: new THREE.MeshStandardMaterial({ color: 0xc4c7cc, roughness: 0.85 }),
+  stairNosings: new THREE.MeshStandardMaterial({ color: 0x7d828a, roughness: 0.65 }),
+  balconyTile: new THREE.MeshStandardMaterial({ color: 0xb4b8be, roughness: 0.72 }),
+  garageFloor: new THREE.MeshStandardMaterial({ color: 0x7d8289, roughness: 0.78 }),
+  garageDoorMat: new THREE.MeshStandardMaterial({ color: 0x9aa0a6, roughness: 0.45, metalness: 0.35 }),
+  outsideGround: new THREE.MeshStandardMaterial({ color: 0xc8ccd0, roughness: 0.95 }),
+  sand: new THREE.MeshStandardMaterial({ color: 0xd9ceb2, roughness: 0.94 }),
+  seaBed: new THREE.MeshStandardMaterial({ color: 0x17445e, roughness: 0.95 }),
+  seaWater: new THREE.MeshStandardMaterial({
+    color: 0x1b83b3, roughness: 0.14, metalness: 0.16, transparent: true, opacity: 0.78
+  }),
+  wakeFoam: new THREE.MeshStandardMaterial({ color: 0xf4fbff, roughness: 0.5, transparent: true, opacity: 0.65 }),
+  pierWood: new THREE.MeshStandardMaterial({ color: 0x9c7248, roughness: 0.72 }),
+  pierBeam: new THREE.MeshStandardMaterial({ color: 0x523924, roughness: 0.8 }),
+  rope: new THREE.MeshStandardMaterial({ color: 0xd6c7a1, roughness: 0.92 }),
+  jetskiRed: new THREE.MeshStandardMaterial({ color: 0xd63226, roughness: 0.28, metalness: 0.18 }),
+  jetskiWhite: new THREE.MeshStandardMaterial({ color: 0xf5f6f7, roughness: 0.25 }),
+  jetskiSeat: new THREE.MeshStandardMaterial({ color: 0x1c1f24, roughness: 0.75 }),
+  carBody: new THREE.MeshStandardMaterial({ color: 0x265985, roughness: 0.22, metalness: 0.52 }),
+  carGlass: new THREE.MeshStandardMaterial({ color: 0x1b2630, roughness: 0.12, metalness: 0.4, transparent: true, opacity: 0.82 }),
+  tireRubber: new THREE.MeshStandardMaterial({ color: 0x17191c, roughness: 0.85 }),
+  headlight: new THREE.MeshStandardMaterial({ color: 0xfff8e6, emissive: 0xffeeb8, emissiveIntensity: 0.8 }),
+  taillight: new THREE.MeshStandardMaterial({ color: 0xcc1f1f, emissive: 0xd92626, emissiveIntensity: 0.65 })
+};
+
+const colliderMeshes = [];
+const walkableSurfaces = [];
+const doors = [];
+
+function addBox(w, h, d, x, floorY, z, mat, parent = scene, solid = true) {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  mesh.position.set(x, floorY + h / 2, z);
+  parent.add(mesh);
+  if (solid) colliderMeshes.push(mesh);
+  return mesh;
+}
+
+function addCyl(rTop, rBot, h, x, floorY, z, mat, parent = scene, segs = 16) {
+  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, h, segs), mat);
+  mesh.position.set(x, floorY + h / 2, z);
+  parent.add(mesh);
+  return mesh;
+}
+
+function addWalkable(minX, maxX, minZ, maxZ, topY, isFrontStep = false) {
+  walkableSurfaces.push({ minX, maxX, minZ, maxZ, topY, isFrontStep });
+}
+
+// 3. KARE ADA, 4 TARAFI SAHİL, DENİZ, İSKELE VE JETSKİ
+const BEACH_Y = -0.45;
+const SEA_Y = -0.75;
+
+// Kare ada sınırları: 240m x 240m (x ∈ [-120, 120], z ∈ [-28.50, 211.50])
+const ISLAND_MIN_X = -120.0;
+const ISLAND_MAX_X =  120.0;
+const ISLAND_MIN_Z =  -28.50;
+const ISLAND_MAX_Z =  211.50;
+const ISLAND_CX = 0.0;
+const ISLAND_CZ = (ISLAND_MIN_Z + ISLAND_MAX_Z) / 2; // 91.50
+
+// Kare üst teras: 198.68m x 198.68m (x ∈ [-99.34, 99.34], z ∈ [-7.84, 190.84])
+const T_MIN_X = -99.34;
+const T_MAX_X =  99.34;
+const T_MIN_Z =  -7.84;
+const T_MAX_Z = 190.84;
+
+const backGround = new THREE.Mesh(new THREE.PlaneGeometry(198.68, 198.68), mats.outsideGround);
+backGround.rotation.x = -Math.PI / 2;
+backGround.position.set(0, -0.005, 91.50);
+scene.add(backGround);
+addWalkable(T_MIN_X, T_MAX_X, T_MIN_Z, T_MAX_Z, 0, true);
+
+// Teras yükselti duvarları (diğeri.html'deki gibi solid = false, üzerine çıkılabilir)
+addBox(94.10, 0.45, 0.14, -52.29, BEACH_Y, -7.84, mats.stairBody, scene, false);
+addBox(0.50,  0.45, 0.14,   5.49, BEACH_Y, -7.84, mats.stairBody, scene, false);
+addBox(89.60, 0.45, 0.14,  54.54, BEACH_Y, -7.84, mats.stairBody, scene, false);
+addBox(10.48, 0.45, 0.14,   0.00, BEACH_Y, -7.84, mats.stairBody, scene, false);
+
+addBox(0.14,   0.45, 198.68, -99.34, BEACH_Y,  91.50, mats.stairBody, scene, false);
+addBox(0.14,   0.45, 198.68,  99.34, BEACH_Y,  91.50, mats.stairBody, scene, false);
+addBox(198.68, 0.45,   0.14,   0.00, BEACH_Y, 190.84, mats.stairBody, scene, false);
+
+// 4 tarafı saran 240m x 240m kumsal (x ∈ [-120, 120], z ∈ [-28.50, 211.50])
+const beachPlane = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), mats.sand);
+beachPlane.rotation.x = -Math.PI / 2;
+beachPlane.position.set(ISLAND_CX, BEACH_Y, ISLAND_CZ);
+scene.add(beachPlane);
+addWalkable(-119.5, 119.5, -28.0, 211.0, BEACH_Y);
+
+// 4 kenarlı kıyı eğimi (y = -0.45 -> -1.55)
+(function buildSquareShoreSlope() {
+  const s = 4.50;
+  const x0 = ISLAND_MIN_X, x1 = ISLAND_MAX_X, z0 = ISLAND_MIN_Z, z1 = ISLAND_MAX_Z;
+  const X0 = x0 - s, X1 = x1 + s, Z0 = z0 - s, Z1 = z1 + s;
+  const yTop = BEACH_Y, yBot = -1.55;
+
+  const verts = [
+    x0, yTop, z0,
+    x1, yTop, z0,
+    x1, yTop, z1,
+    x0, yTop, z1,
+    X0, yBot, Z0,
+    X1, yBot, Z0,
+    X1, yBot, Z1,
+    X0, yBot, Z1
+  ];
+  const idx = [
+    0, 1, 4,  1, 5, 4,
+    1, 2, 5,  2, 6, 5,
+    2, 3, 6,  3, 7, 6,
+    3, 0, 7,  0, 4, 7
+  ];
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+  geo.setIndex(idx);
+  const nonIndexed = geo.toNonIndexed();
+  nonIndexed.computeVertexNormals();
+  scene.add(new THREE.Mesh(nonIndexed, mats.sand));
+})();
+
+// 4 tarafı saran geniş deniz tabanı ve su yüzeyi (500m x 500m)
+const seaBedPlane = new THREE.Mesh(new THREE.PlaneGeometry(500, 500), mats.seaBed);
+seaBedPlane.rotation.x = -Math.PI / 2;
+seaBedPlane.position.set(ISLAND_CX, -1.55, ISLAND_CZ);
+scene.add(seaBedPlane);
+
+const seaMesh = new THREE.Mesh(new THREE.PlaneGeometry(500, 500), mats.seaWater);
+seaMesh.rotation.x = -Math.PI / 2;
+seaMesh.position.set(ISLAND_CX, SEA_Y, ISLAND_CZ);
+scene.add(seaMesh);
+
+// Sahil kenarı yürüme engelleri (ön iskele girişi x ∈ [-1.45, 1.45] hariç)
+addBox(118.05, 1.2, 0.2, -60.475, -1.0, -28.0, mats.seaBed, scene, true).visible = false;
+addBox(118.05, 1.2, 0.2,  60.475, -1.0, -28.0, mats.seaBed, scene, true).visible = false;
+addBox(239.00, 1.2, 0.2,   0.000, -1.0, 211.0, mats.seaBed, scene, true).visible = false;
+addBox(0.2, 1.2, 239.0, -119.5, -1.0, 91.5, mats.seaBed, scene, true).visible = false;
+addBox(0.2, 1.2, 239.0,  119.5, -1.0, 91.5, mats.seaBed, scene, true).visible = false;
+
+// DENİZ İSKELESİ
+const PIER_Y = -0.15;
+(function buildPier() {
+  addBox(2.90, 0.12, 0.36, 0, BEACH_Y, -25.18, mats.pierWood, scene, false);
+  addWalkable(-1.45, 1.45, -25.36, -25.00, BEACH_Y + 0.12);
+
+  addBox(2.90, 0.22, 0.36, 0, BEACH_Y, -25.54, mats.pierWood, scene, false);
+  addWalkable(-1.45, 1.45, -25.72, -25.36, BEACH_Y + 0.22);
+
+  const pierLen = 16.28;
+  const pierCenterZ = -25.72 - pierLen / 2;
+
+  // Koyu kahverengi yan şeritler tahtalardan 0.012 yukarıda (Z-fighting olmadan temiz görünüm)
+  addBox(0.14, 0.192, pierLen, -1.34, PIER_Y - 0.18, pierCenterZ, mats.pierBeam, scene, false);
+  addBox(0.14, 0.192, pierLen,  1.34, PIER_Y - 0.18, pierCenterZ, mats.pierBeam, scene, false);
+
+  const numPlanks = 48;
+  const plankStep = pierLen / numPlanks;
+  for (let i = 0; i < numPlanks; i++) {
+    const pz = -25.72 - (i + 0.5) * plankStep;
+    addBox(2.90, 0.05, plankStep * 0.86, 0, PIER_Y - 0.05, pz, mats.pierWood, scene, false);
+  }
+  addWalkable(-1.45, 1.45, -42.00, -25.72, PIER_Y);
+
+  for (let z = -26.2; z >= -41.6; z -= 3.8) {
+    addCyl(0.11, 0.11, 1.65, -1.32, -1.60, z, mats.pierBeam, scene, 12);
+    addCyl(0.11, 0.11, 1.65,  1.32, -1.60, z, mats.pierBeam, scene, 12);
+
+    addCyl(0.085, 0.09, 0.34, -1.28, PIER_Y, z, mats.pierBeam, scene, 12);
+    addCyl(0.085, 0.09, 0.34,  1.28, PIER_Y, z, mats.pierBeam, scene, 12);
+  }
+
+  addBox(0.06, 1.0, pierLen, -1.45, PIER_Y, pierCenterZ, mats.pierBeam, scene, true).visible = false;
+  addBox(0.06, 1.0, pierLen,  1.45, PIER_Y, pierCenterZ, mats.pierBeam, scene, true).visible = false;
+  addBox(2.90, 1.0, 0.06, 0, PIER_Y, -42.00, mats.pierBeam, scene, true).visible = false;
+})();
+
+// JETSKİ
+const jetski = new THREE.Group();
+jetski.position.set(2.35, SEA_Y - 0.02, -36.6);
+scene.add(jetski);
+let jetskiRope = null;
+let wakeLeft = null, wakeRight = null;
+
+(function buildJetski() {
+  addBox(0.92, 0.24, 2.35, 0, 0.00, 0.05, mats.jetskiWhite, jetski, false);
+  const bowBase = new THREE.Mesh(new THREE.ConeGeometry(0.46, 0.72, 4), mats.jetskiWhite);
+  bowBase.rotation.y = Math.PI / 4;
+  bowBase.rotation.x = -Math.PI / 2;
+  bowBase.scale.set(1.0, 1.0, 0.45);
+  bowBase.position.set(0, 0.14, -1.42);
+  jetski.add(bowBase);
+
+  addBox(0.88, 0.22, 2.10, 0, 0.22, 0.02, mats.jetskiRed, jetski, false);
+  addBox(0.56, 0.16, 0.78, 0, 0.38, -0.58, mats.jetskiRed, jetski, false);
+
+  addBox(0.18, 0.03, 1.15, -0.34, 0.43, 0.42, mats.jetskiSeat, jetski, false);
+  addBox(0.18, 0.03, 1.15,  0.34, 0.43, 0.42, mats.jetskiSeat, jetski, false);
+
+  addBox(0.36, 0.18, 0.96, 0, 0.44, 0.25, mats.jetskiSeat, jetski, false);
+  addBox(0.34, 0.10, 0.32, 0, 0.56, 0.56, mats.jetskiSeat, jetski, false);
+
+  const shield = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.22, 0.03), mats.glass);
+  shield.position.set(0, 0.62, -0.62);
+  shield.rotation.x = 0.65;
+  jetski.add(shield);
+  addBox(0.24, 0.08, 0.04, 0, 0.56, -0.55, mats.screen, jetski, false);
+
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.26, 12), mats.metal);
+  stem.position.set(0, 0.64, -0.44);
+  stem.rotation.x = -0.35;
+  jetski.add(stem);
+
+  const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.66, 12), mats.chrome);
+  bar.rotation.z = Math.PI / 2;
+  bar.position.set(0, 0.75, -0.39);
+  jetski.add(bar);
+  addCyl(0.028, 0.028, 0.14, -0.29, 0.75 - 0.07, -0.39, mats.jetskiSeat, jetski, 10).rotation.z = Math.PI / 2;
+  addCyl(0.028, 0.028, 0.14,  0.29, 0.75 - 0.07, -0.39, mats.jetskiSeat, jetski, 10).rotation.z = Math.PI / 2;
+
+  const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.16, 14), mats.metal);
+  nozzle.rotation.x = Math.PI / 2;
+  nozzle.position.set(0, 0.14, 1.24);
+  jetski.add(nozzle);
+
+  wakeLeft = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.02, 2.2), mats.wakeFoam);
+  wakeLeft.position.set(-0.42, 0.03, 2.2);
+  wakeLeft.rotation.y = 0.18;
+  wakeLeft.visible = false;
+  jetski.add(wakeLeft);
+
+  wakeRight = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.02, 2.2), mats.wakeFoam);
+  wakeRight.position.set(0.42, 0.03, 2.2);
+  wakeRight.rotation.y = -0.18;
+  wakeRight.visible = false;
+  jetski.add(wakeRight);
+
+  jetskiRope = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 1.45, 8), mats.rope);
+  jetskiRope.position.set(1.75, -0.18, -37.2);
+  jetskiRope.rotation.z = 1.25;
+  jetskiRope.rotation.y = 0.45;
+  scene.add(jetskiRope);
+})();
+
+// 4. ALT KAT (TEK GENİŞ BOŞ ODA)
+const H = 4.0;
+const T = 0.12;
+const Y2 = H + T; // 4.12
+
+addBox(10.48, 0.12, 10.48, 0, -0.12, 0, mats.floor, scene, false);
+addBox(10.48, 0.12, 10.48, 0, H, 0, mats.wall, scene, false);
+
+addBox(10.48, H, T, 0, 0, 5.18, mats.wall);
+addBox(T, H, 10.24, 5.18, 0, 0, mats.wall);
+addBox(T, H, 10.24, -5.18, 0, 0, mats.wall);
+
+addBox(4.74, H, T, -2.87, 0, -5.18, mats.wall);
+addBox(4.74, H, T,  2.87, 0, -5.18, mats.wall);
+addBox(1.00, 1.80, T, 0, 2.20, -5.18, mats.wall, scene, false);
+
+addBox(0.05, 2.20, 0.14, -0.475, 0, -5.18, mats.metal);
+addBox(0.05, 2.20, 0.14,  0.475, 0, -5.18, mats.metal);
+addBox(1.00, 0.05, 0.14, 0, 2.15, -5.18, mats.metal, scene, false);
+
+const exitPivot = new THREE.Group();
+exitPivot.position.set(-0.45, 0, -5.18);
+scene.add(exitPivot);
+
+const exitMesh = addBox(0.90, 2.15, 0.05, 0.45, 0, 0, mats.exitDoor, exitPivot, false);
+addBox(0.12, 0.04, 0.09, 0.80, 1.02, 0, mats.handle, exitPivot, false);
+doors.push({ pivot: exitPivot, mesh: exitMesh, isOpen: false, angle: 0, openAngle: -Math.PI / 2, floorY: 0 });
+
+[
+  [-2.5, -2.5], [2.5, -2.5],
+  [-2.5,  2.5], [2.5,  2.5]
+].forEach(([lx, lz]) => {
+  const l = new THREE.PointLight(0xffe9cf, 0.44, 11.5, 1.4);
+  l.position.set(lx, 3.6, lz);
+  scene.add(l);
+});
+
+// 5. GARAJ (ARKASI EVLE AYNI HİZADA Z=5.24) VE İÇERİ KATLANAN KAPAK
+let garageDoorObj = null;
+(function buildGarageAndRamp() {
+  const gMinX = 5.24, gMaxX = 10.24;
+  const gMinZ = -4.20, gMaxZ = 5.24; // Evin arkasıyla (Z = 5.24) aynı hizada
+  const gW = gMaxX - gMinX; // 5.00
+  const gD = gMaxZ - gMinZ; // 9.44
+  const gH = 3.40;
+  const gCX = (gMinX + gMaxX) / 2; // 7.74
+  const gCZ = (gMinZ + gMaxZ) / 2; // 0.52
+
+  // Garaj zemini ve tavanı (arka tarafı Z = 5.24 ile hizalı)
+  addBox(gW - 0.1, 0.012, gD - 0.1, gCX, 0, gCZ, mats.garageFloor, scene, false);
+  addBox(gW + 0.1, 0.14, gD + 0.05, gCX, gH, gCZ - 0.025, mats.wall, scene, false);
+
+  // Doğu (+X), Güney (+Z, evle hizalı) ve Batı (ev bitişik) duvarları
+  addBox(T, gH, gD, gMaxX - T / 2, 0, gCZ, mats.wall);
+  addBox(gW, gH, T, gCX, 0, gMaxZ - T / 2, mats.wall);
+  addBox(T, gH, gD, gMinX + T / 2, 0, gCZ, mats.wall);
+
+  // Kuzey (-Z, Z = -4.14) Garaj Kapısı Cephesi
+  addBox(0.60, gH, T, gMinX + 0.30, 0, gMinZ + T / 2, mats.wall);
+  addBox(0.60, gH, T, gMaxX - 0.30, 0, gMinZ + T / 2, mats.wall);
+  addBox(3.80, gH - 2.60, T, gCX, 2.60, gMinZ + T / 2, mats.wall, scene, false);
+
+  addBox(0.08, 2.62, 0.16, gCX - 1.90, 0, gMinZ + T / 2, mats.metal);
+  addBox(0.08, 2.62, 0.16, gCX + 1.90, 0, gMinZ + T / 2, mats.metal);
+  addBox(3.88, 0.08, 0.16, gCX, 2.60, gMinZ + T / 2, mats.metal, scene, false);
+
+  // Tavan içi kapak rayları
+  addBox(0.04, 0.04, 2.75, gCX - 1.90, 3.14, -2.70, mats.metal, scene, false);
+  addBox(0.04, 0.04, 2.75, gCX + 1.90, 3.14, -2.70, mats.metal, scene, false);
+
+  // İçeri doğru (tavan altına) açılan garaj kapağı (başlangıçta açık)
+  const gDoorPivot = new THREE.Group();
+  gDoorPivot.position.set(gCX, 3.12, -3.98);
+  gDoorPivot.rotation.x = -Math.PI / 2;
+  scene.add(gDoorPivot);
+
+  const gDoorPanel = addBox(3.76, 2.56, 0.05, 0, -2.56, 0, mats.garageDoorMat, gDoorPivot, false);
+  for (let y = -2.16; y <= -0.36; y += 0.45) {
+    addBox(3.70, 0.02, 0.065, 0, y, 0, mats.stairNosings, gDoorPivot, false);
+  }
+
+  const closedGarageBox = new THREE.Box3(
+    new THREE.Vector3(gCX - 1.88, 0, gMinZ),
+    new THREE.Vector3(gCX + 1.88, 2.56, gMinZ + 0.14)
+  );
+  garageDoorObj = {
+    isGarage: true,
+    pivot: gDoorPivot,
+    mesh: gDoorPanel,
+    worldPos: new THREE.Vector3(gCX, 1.3, gMinZ + T / 2),
+    isOpen: true,
+    openT: 1,
+    closedBox: closedGarageBox,
+    openBox: new THREE.Box3(new THREE.Vector3(0, 99, 0), new THREE.Vector3(0, 100, 0)),
+    floorY: 0
+  };
+  doors.push(garageDoorObj);
+
+  const gLight1 = new THREE.PointLight(0xf5f8ff, 0.65, 9, 1.4);
+  gLight1.position.set(gCX, 3.05, -1.5);
+  scene.add(gLight1);
+
+  const gLight2 = new THREE.PointLight(0xf5f8ff, 0.65, 9, 1.4);
+  gLight2.position.set(gCX, 3.05, 2.8);
+  scene.add(gLight2);
+
+  // Garaj önü beton yol (Z = -4.20 -> -7.84)
+  addBox(4.00, 0.015, 3.64, gCX, 0, -6.02, mats.garageFloor, scene, false);
+
+  // Tam dolgulu eğimli rampa
+  const rampRun = 1.80;
+  const rampShape = new THREE.Shape();
+  rampShape.moveTo(0, BEACH_Y);
+  rampShape.lineTo(rampRun, BEACH_Y);
+  rampShape.lineTo(rampRun, BEACH_Y + 0.015);
+  rampShape.lineTo(0, 0.012);
+  rampShape.closePath();
+
+  const rampGeo = new THREE.ExtrudeGeometry(rampShape, {
+    depth: 4.00,
+    bevelEnabled: false
+  });
+  const rampMesh = new THREE.Mesh(rampGeo, mats.garageFloor);
+  rampMesh.rotation.y = Math.PI / 2;
+  rampMesh.position.set(gCX - 2.00, 0, -7.84);
+  scene.add(rampMesh);
+})();
+
+// ARABA
+const car = new THREE.Group();
+car.position.set(7.74, 0, -0.50);
+scene.add(car);
+const carWheels = [];
+const carFrontSteerGroups = [];
+
+(function buildCar() {
+  addBox(1.86, 0.44, 4.24, 0, 0.24, 0, mats.carBody, car, false);
+  addBox(1.90, 0.18, 0.22, 0, 0.22, -2.06, mats.metal, car, false);
+  addBox(1.90, 0.18, 0.22, 0, 0.22,  2.06, mats.metal, car, false);
+
+  addBox(1.56, 0.48, 2.05, 0, 0.68, 0.18, mats.carBody, car, false);
+  const frontGlass = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.52, 0.04), mats.carGlass);
+  frontGlass.position.set(0, 0.90, -0.92);
+  frontGlass.rotation.x = 0.62;
+  car.add(frontGlass);
+
+  const rearGlass = new THREE.Mesh(new THREE.BoxGeometry(1.46, 0.48, 0.04), mats.carGlass);
+  rearGlass.position.set(0, 0.89, 1.24);
+  rearGlass.rotation.x = -0.58;
+  car.add(rearGlass);
+
+  addBox(1.58, 0.36, 1.65, 0, 0.74, 0.18, mats.carGlass, car, false);
+
+  addBox(0.95, 0.20, 0.04, 0, 0.38, -2.12, mats.metal, car, false);
+  addBox(0.34, 0.14, 0.04, -0.68, 0.48, -2.12, mats.headlight, car, false);
+  addBox(0.34, 0.14, 0.04,  0.68, 0.48, -2.12, mats.headlight, car, false);
+  addBox(0.36, 0.13, 0.04, -0.68, 0.52,  2.12, mats.taillight, car, false);
+  addBox(0.36, 0.13, 0.04,  0.68, 0.52,  2.12, mats.taillight, car, false);
+
+  addBox(0.18, 0.10, 0.12, -0.96, 0.72, -0.68, mats.carBody, car, false);
+  addBox(0.18, 0.10, 0.12,  0.96, 0.72, -0.68, mats.carBody, car, false);
+
+  const wheelCoords = [
+    { x: -0.92, z: -1.32, front: true },
+    { x:  0.92, z: -1.32, front: true },
+    { x: -0.92, z:  1.32, front: false },
+    { x:  0.92, z:  1.32, front: false }
+  ];
+  wheelCoords.forEach(wc => {
+    const steerGroup = new THREE.Group();
+    steerGroup.position.set(wc.x, 0.34, wc.z);
+    car.add(steerGroup);
+
+    const spinGroup = new THREE.Group();
+    steerGroup.add(spinGroup);
+
+    const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.24, 20), mats.tireRubber);
+    tire.rotation.z = Math.PI / 2;
+    spinGroup.add(tire);
+
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.20, 0.255, 14), mats.chrome);
+    rim.rotation.z = Math.PI / 2;
+    spinGroup.add(rim);
+
+    const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.06, 0.34), mats.metal);
+    spinGroup.add(spoke);
+
+    carWheels.push(spinGroup);
+    if (wc.front) carFrontSteerGroups.push(steerGroup);
+  });
+})();
+
+// 6. YER BALKONU, SAHİLE İNEN MERDİVEN VE AYNI HİZADA ÜST BALKON
+function addBalconyRailing(x1, z1, x2, z2, baseY, height = 0.96) {
+  const dx = x2 - x1;
+  const dz = z2 - z1;
+  const len = Math.hypot(dx, dz);
+  const cx = (x1 + x2) / 2;
+  const cz = (z1 + z2) / 2;
+  const isX = Math.abs(dx) >= Math.abs(dz);
+
+  addBox(isX ? len : 0.05, 0.045, isX ? 0.05 : len, cx, baseY + height - 0.045, cz, mats.metal, scene, false);
+  addBox(isX ? len : 0.03, 0.03, isX ? 0.03 : len, cx, baseY + 0.12, cz, mats.metal, scene, false);
+  addBox(isX ? len : 0.016, height - 0.18, isX ? 0.016 : len, cx, baseY + 0.14, cz, mats.glass, scene, false);
+
+  const posts = Math.max(2, Math.round(len / 1.3) + 1);
+  for (let i = 0; i < posts; i++) {
+    const t = posts === 1 ? 0.5 : i / (posts - 1);
+    const px = x1 + dx * t;
+    const pz = z1 + dz * t;
+    addBox(0.045, height, 0.045, px, baseY, pz, mats.metal, scene, false);
+  }
+
+  addBox(isX ? len : 0.06, height, isX ? 0.06 : len, cx, baseY, cz, mats.metal, scene, true).visible = false;
+}
+
+(function buildAlignedBalconies() {
+  const bMinX = -5.24, bMaxX = 5.24;
+  const bMinZ = -7.84, bMaxZ = -5.24;
+  const bW = bMaxX - bMinX;
+  const bD = bMaxZ - bMinZ;
+  const bCenterZ = (bMinZ + bMaxZ) / 2;
+  const groundBalcH = 0.16;
+
+  addBox(bW, groundBalcH - BEACH_Y, bD, 0, BEACH_Y, bCenterZ, mats.balconyTile, scene, true);
+  addWalkable(bMinX, bMaxX, bMinZ, bMaxZ, groundBalcH);
+
+  // Tüm basamaklarda (yerden 1., 2., 3. ve 4.) yanlardan tek hamlede çıkılabilir
+  const frontSteps = [
+    { zMin: -8.18, zMax: -7.84, topY:  0.02 },
+    { zMin: -8.52, zMax: -8.18, topY: -0.12 },
+    { zMin: -8.86, zMax: -8.52, topY: -0.26 },
+    { zMin: -9.20, zMax: -8.86, topY: -0.38 }
+  ];
+  frontSteps.forEach(st => {
+    const h = st.topY - BEACH_Y;
+    const zc = (st.zMin + st.zMax) / 2;
+    const stepMesh = addBox(2.70, h, st.zMax - st.zMin, 0, BEACH_Y, zc, mats.stairBody, scene, true);
+    stepMesh.userData.isFrontStep = true;
+    addBox(2.72, 0.015, 0.05, 0, st.topY - 0.013, st.zMin + 0.025, mats.stairNosings, scene, false);
+    addWalkable(-1.35, 1.35, st.zMin, st.zMax, st.topY, true);
+
+    addBox(0.12, h + 0.08, st.zMax - st.zMin, -1.40, BEACH_Y, zc, mats.stairNosings, scene, false);
+    addBox(0.12, h + 0.08, st.zMax - st.zMin,  1.40, BEACH_Y, zc, mats.stairNosings, scene, false);
+    addWalkable(-1.46, -1.34, st.zMin, st.zMax, st.topY + 0.08, true);
+    addWalkable( 1.34,  1.46, st.zMin, st.zMax, st.topY + 0.08, true);
+  });
+
+  addBalconyRailing(-5.18, bMinZ + 0.06, -1.38, bMinZ + 0.06, groundBalcH, 0.94);
+  addBalconyRailing( 1.38, bMinZ + 0.06,  5.18, bMinZ + 0.06, groundBalcH, 0.94);
+  addBalconyRailing(-5.18, bMinZ + 0.06, -5.18, bMaxZ - 0.04, groundBalcH, 0.94);
+  addBalconyRailing( 5.18, bMinZ + 0.06,  5.18, bMaxZ - 0.04, groundBalcH, 0.94);
+
+  const colPositions = [-5.08, -1.42, 1.42, 5.08];
+  colPositions.forEach(cx => {
+    addBox(0.22, H - groundBalcH, 0.22, cx, groundBalcH, bMinZ + 0.14, mats.wall, scene, true);
+  });
+
+  addBox(bW, 0.12, bD, 0, H, bCenterZ, mats.wall, scene, false);
+  addBox(bW - 0.04, 0.008, bD - 0.04, 0, Y2, bCenterZ, mats.balconyTile, scene, false);
+  addWalkable(bMinX, bMaxX, bMinZ, bMaxZ, Y2);
+
+  addBalconyRailing(-5.18, bMinZ + 0.06,  5.18, bMinZ + 0.06, Y2, 0.98);
+  addBalconyRailing(-5.18, bMinZ + 0.06, -5.18, bMaxZ - 0.04, Y2, 0.98);
+  addBalconyRailing( 5.18, bMinZ + 0.06,  5.18, bMaxZ - 0.04, Y2, 0.98);
+
+  const lGround = new THREE.PointLight(0xffe9cf, 0.45, 7.5, 1.5);
+  lGround.position.set(0, 3.3, -5.8);
+  scene.add(lGround);
+
+  const lUpper = new THREE.PointLight(0xffe9cf, 0.45, 7.5, 1.5);
+  lUpper.position.set(0, Y2 + 3.3, -5.8);
+  scene.add(lUpper);
+})();
+
+// 7. YAN DIŞ MERDİVEN (EVİN ARKASI Z=5.24 İLE HİZALI) VE ÜST KAT
+(function buildExteriorStairs() {
+  const numSteps = 20;
+  const stepH = Y2 / numSteps;
+  const run = 6.80;
+  const stepD = run / numSteps;
+  const startZ = -3.16; // -3.16 + 6.80 = 3.64 -> sahanlık [3.64, 5.24] -> arka yüz Z = 5.24
+  const stairX = -6.04;
+  const stairW = 1.60;
+
+  for (let i = 0; i < numSteps; i++) {
+    const topY = (i + 1) * stepH;
+    const zCenter = startZ + (i + 0.5) * stepD;
+    const zMin = startZ + i * stepD;
+    const zMax = startZ + (i + 1) * stepD;
+
+    addBox(stairW, topY, stepD, stairX, 0, zCenter, mats.stairBody, scene, true);
+    addBox(stairW + 0.01, 0.016, 0.05, stairX, topY - 0.014, zMin + 0.025, mats.stairNosings, scene, false);
+    addWalkable(-6.84, -5.24, zMin, zMax, topY);
+
+    addBox(0.06, 0.95, stepD, -6.81, topY, zCenter, mats.metal, scene, true).visible = false;
+
+    if (i % 4 === 0 || i === numSteps - 1) {
+      addBox(0.04, 0.92, 0.04, -6.80, topY, zCenter, mats.metal, scene, false);
+    }
+  }
+
+  const slopeLen = Math.hypot(run, Y2);
+  const slopeAngle = Math.atan2(Y2, run);
+  const railCenterZ = startZ + run / 2;
+  const railCenterY = Y2 / 2 + 0.92;
+
+  const topRail = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.04, slopeLen + 0.15), mats.metal);
+  topRail.position.set(-6.80, railCenterY, railCenterZ);
+  topRail.rotation.x = -slopeAngle;
+  scene.add(topRail);
+
+  const midRail = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.025, slopeLen + 0.10), mats.metal);
+  midRail.position.set(-6.80, railCenterY - 0.42, railCenterZ);
+  midRail.rotation.x = -slopeAngle;
+  scene.add(midRail);
+
+  // Üst sahanlık (Z = 3.64 -> 5.24, evin arka duvarı ile sıfıra sıfır hizalı)
+  addBox(stairW, Y2, 1.60, stairX, 0, 4.44, mats.stairBody, scene, true);
+  addWalkable(-6.84, -5.24, 3.64, 5.24, Y2);
+
+  addBox(0.04, 0.92, 0.04, -6.80, Y2, 5.20, mats.metal, scene, false);
+  addBox(0.04, 0.92, 0.04, -5.28, Y2, 5.20, mats.metal, scene, false);
+  addBox(0.05, 0.04, 1.58, -6.80, Y2 + 0.90, 4.43, mats.metal, scene, false);
+  addBox(0.03, 0.025, 1.56, -6.80, Y2 + 0.48, 4.43, mats.metal, scene, false);
+  addBox(1.56, 0.04, 0.05, -6.04, Y2 + 0.90, 5.20, mats.metal, scene, false);
+  addBox(1.54, 0.025, 0.03, -6.04, Y2 + 0.48, 5.20, mats.metal, scene, false);
+
+  addBox(0.06, 0.95, 1.60, -6.81, Y2, 4.44, mats.metal, scene, true).visible = false;
+  addBox(1.60, 0.95, 0.06, -6.04, Y2, 5.21, mats.metal, scene, true).visible = false;
+})();
+
+(function buildUpperFloor() {
+  addWalkable(-5.24, 5.24, -5.24, 5.24, Y2);
+  addBox(10.24, 0.01, 10.24, 0, Y2, 0, mats.floor, scene, false);
+  addBox(10.48, 0.12, 10.48, 0, Y2 + H, 0, mats.wall, scene, false);
+
+  addBox(10.48, H, T, 0, Y2, 5.18, mats.wall);
+  addBox(T, H, 10.24, 5.18, Y2, 0, mats.wall);
+
+  addBox(4.74, H, T, -2.87, Y2, -5.18, mats.wall);
+  addBox(4.74, H, T,  2.87, Y2, -5.18, mats.wall);
+  addBox(1.00, 1.80, T, 0, Y2 + 2.20, -5.18, mats.wall, scene, false);
+
+  addBox(0.05, 2.20, 0.14, -0.475, Y2, -5.18, mats.metal);
+  addBox(0.05, 2.20, 0.14,  0.475, Y2, -5.18, mats.metal);
+  addBox(1.00, 0.05, 0.14, 0, Y2 + 2.15, -5.18, mats.metal, scene, false);
+
+  const balcDoorPivot = new THREE.Group();
+  balcDoorPivot.position.set(-0.45, Y2, -5.18);
+  scene.add(balcDoorPivot);
+
+  const balcDoorCollider = addBox(0.90, 2.15, 0.05, 0.45, 0, 0, mats.exitDoor, balcDoorPivot, false);
+  balcDoorCollider.visible = false;
+  addBox(0.90, 0.90, 0.05, 0.45, 0, 0, mats.exitDoor, balcDoorPivot, false);
+  addBox(0.11, 1.25, 0.05, 0.055, 0.90, 0, mats.exitDoor, balcDoorPivot, false);
+  addBox(0.11, 1.25, 0.05, 0.845, 0.90, 0, mats.exitDoor, balcDoorPivot, false);
+  addBox(0.68, 0.12, 0.05, 0.45, 2.03, 0, mats.exitDoor, balcDoorPivot, false);
+  addBox(0.68, 1.13, 0.02, 0.45, 0.90, 0, mats.glass, balcDoorPivot, false);
+  addBox(0.12, 0.04, 0.09, 0.80, 1.02, 0, mats.handle, balcDoorPivot, false);
+  doors.push({
+    pivot: balcDoorPivot,
+    mesh: balcDoorCollider,
+    isOpen: false,
+    angle: 0,
+    openAngle: -Math.PI / 2,
+    floorY: Y2
+  });
+
+  // Batı (-X) duvarı: sahanlıkla ortalı kapı açıklığı Z ∈ [3.94, 4.94]
+  addBox(T, H, 9.06, -5.18, Y2, -0.59, mats.wall);
+  addBox(T, H, 0.18, -5.18, Y2,  5.03, mats.wall);
+  addBox(T, 1.80, 1.00, -5.18, Y2 + 2.20, 4.44, mats.wall, scene, false);
+
+  addBox(0.14, 2.20, 0.05, -5.18, Y2, 3.965, mats.metal);
+  addBox(0.14, 2.20, 0.05, -5.18, Y2, 4.915, mats.metal);
+  addBox(0.14, 0.05, 1.00, -5.18, Y2 + 2.15, 4.44, mats.metal, scene, false);
+
+  const upperDoorPivot = new THREE.Group();
+  upperDoorPivot.position.set(-5.18, Y2, 4.89);
+  scene.add(upperDoorPivot);
+
+  const upperDoorMesh = addBox(0.05, 2.15, 0.90, 0, 0, -0.45, mats.exitDoor, upperDoorPivot, false);
+  addBox(0.09, 0.04, 0.12, 0, 1.02, -0.80, mats.handle, upperDoorPivot, false);
+  doors.push({
+    pivot: upperDoorPivot,
+    mesh: upperDoorMesh,
+    isOpen: false,
+    angle: 0,
+    openAngle: -Math.PI / 2,
+    floorY: Y2
+  });
+
+  // ÜST KAT MOBİLYALARI (Köşelere dayalı, kenarlardan ~16 cm şık boşluklu)
+  const bedGroup = new THREE.Group();
+  bedGroup.position.set(4.38, Y2, -4.96);
+  scene.add(bedGroup);
+  addBox(1.15, 0.28, 1.95, 0, 0,    0.975, mats.woodDark, bedGroup);
+  addBox(1.15, 0.75, 0.08, 0, 0.28, 0.04,  mats.woodDark, bedGroup, false);
+  addBox(1.08, 0.18, 1.84, 0, 0.28, 1.01,  mats.mattress, bedGroup, true);
+  addBox(1.10, 0.06, 1.25, 0, 0.44, 1.32,  mats.blanket,  bedGroup, false);
+  addBox(0.65, 0.11, 0.38, 0, 0.46, 0.32,  mats.pillow,   bedGroup, false);
+
+  const deskGroup = new THREE.Group();
+  deskGroup.position.set(-4.96, Y2, -4.36);
+  deskGroup.rotation.y = Math.PI / 2;
+  scene.add(deskGroup);
+  addBox(1.20, 0.05, 0.65, 0,     0.72, 0.325, mats.woodLight, deskGroup);
+  addBox(0.05, 0.72, 0.58, -0.56, 0,    0.325, mats.metal,     deskGroup, false);
+  addBox(0.05, 0.72, 0.58,  0.56, 0,    0.325, mats.metal,     deskGroup, false);
+  addBox(0.62, 0.36, 0.03, 0,     0.87, 0.145, mats.metal,     deskGroup, false);
+  addBox(0.58, 0.32, 0.01, 0,     0.89, 0.165, mats.screen,    deskGroup, false);
+  addBox(0.06, 0.12, 0.06, 0,     0.77, 0.125, mats.metal,     deskGroup, false);
+
+  addBox(0.46, 0.07, 0.46, 0,     0.45, 1.005, mats.chairSeat, deskGroup);
+  addBox(0.44, 0.48, 0.06, 0,     0.52, 1.215, mats.chairSeat, deskGroup, false);
+  addBox(0.06, 0.45, 0.06, 0,     0,    1.005, mats.metal,     deskGroup, false);
+  addBox(0.45, 0.04, 0.06, 0,     0,    1.005, mats.metal,     deskGroup, false);
+  addBox(0.06, 0.04, 0.45, 0,     0,    1.005, mats.metal,     deskGroup, false);
+
+  [
+    [-2.5, -2.5], [2.5, -2.5],
+    [-2.5,  2.5], [2.5,  2.5]
+  ].forEach(([lx, lz]) => {
+    const l = new THREE.PointLight(0xffe9cf, 0.42, 11.5, 1.4);
+    l.position.set(lx, Y2 + 3.6, lz);
+    scene.add(l);
+  });
+})();
+
+// 8. DENGELİ AYDINLATMA
+scene.add(new THREE.HemisphereLight(0xf5f8fc, 0x6c757d, 0.56));
+
+const sun = new THREE.DirectionalLight(0xfffaf2, 0.36);
+sun.position.set(20, 35, 15);
+scene.add(sun);
+
+const fillSun = new THREE.DirectionalLight(0xeef6ff, 0.22);
+fillSun.position.set(-22, 24, -26);
+scene.add(fillSun);
+
+// 9. 3 BOYUTLU ÇARPIŞMA KUTULARINI HESAPLA
+scene.updateMatrixWorld(true);
+const staticBoxes = colliderMeshes.map(m => {
+  const b = new THREE.Box3().setFromObject(m);
+  b.isFrontStep = !!m.userData.isFrontStep;
+  return b;
+});
+
+doors.forEach(d => {
+  if (d.isGarage) return;
+  d.worldPos = new THREE.Vector3();
+  d.mesh.getWorldPosition(d.worldPos);
+  d.closedBox = new THREE.Box3().setFromObject(d.mesh);
+
+  d.pivot.rotation.y = d.openAngle;
+  scene.updateMatrixWorld(true);
+  d.openBox = new THREE.Box3().setFromObject(d.mesh);
+
+  d.pivot.rotation.y = 0;
+});
+
+const STEP_UP_MAX = 0.35;
+const FRONT_STEP_UP_MAX = 0.56;
+
+function hitsBox3D(x, feetY, z, r, box) {
+  const stepLimit = box.isFrontStep ? FRONT_STEP_UP_MAX : STEP_UP_MAX;
+  if (box.max.y <= feetY + stepLimit || box.min.y >= feetY + 1.80) return false;
+  const cx = Math.max(box.min.x, Math.min(x, box.max.x));
+  const cz = Math.max(box.min.z, Math.min(z, box.max.z));
+  const dx = x - cx;
+  const dz = z - cz;
+  return (dx * dx + dz * dz) < (r * r);
+}
+
+// Araba state
+const carState = {
+  x: 7.74, y: 0, z: -0.50,
+  yaw: 0, speed: 0, steer: 0
+};
+
+// Jetski state
+const jetskiState = {
+  x: 2.35, z: -36.6,
+  yaw: 0, speed: 0, steer: 0,
+  undocked: false
+};
+
+const JETSKI_HULL_CIRCLES = [
+  { offset:  1.10, r: 0.38 },
+  { offset:  0.40, r: 0.48 },
+  { offset: -0.35, r: 0.48 },
+  { offset: -0.82, r: 0.48 }
+];
+
+function hitsCarCircle(x, feetY, z, r) {
+  if (feetY > carState.y + 1.4 || feetY + 1.8 < carState.y) return false;
+  const sinY = Math.sin(carState.yaw), cosY = Math.cos(carState.yaw);
+  for (const offset of [-1.20, 1.20]) {
+    const cx = carState.x - sinY * offset;
+    const cz = carState.z - cosY * offset;
+    if (Math.hypot(x - cx, z - cz) < (r + 0.92)) return true;
+  }
+  return false;
+}
+
+function collides(x, feetY, z, ignoreCar = false) {
+  if (x < -119.3 || x > 119.3 || z < -41.8 || z > 210.8) return true;
+  const r = 0.24;
+  for (const b of staticBoxes) {
+    if (hitsBox3D(x, feetY, z, r, b)) return true;
+  }
+  for (const d of doors) {
+    const box = d.isGarage
+      ? (d.openT < 0.7 ? d.closedBox : d.openBox)
+      : (Math.abs(d.angle) < 0.7 ? d.closedBox : d.openBox);
+    if (hitsBox3D(x, feetY, z, r, box)) return true;
+  }
+  if (!ignoreCar && hitsCarCircle(x, feetY, z, r)) return true;
+  return false;
+}
+
+// Köşelerden yumuşak kayma ve aşağı inildiğinde kutu içinde sıkışmayı önleyen çözücü
+function resolveCollisions(pos, feetY, ignoreCar = false) {
+  const r = 0.24;
+  const rPush = r + 0.001;
+  for (let iter = 0; iter < 3; iter++) {
+    for (const b of staticBoxes) {
+      const stepLimit = b.isFrontStep ? FRONT_STEP_UP_MAX : STEP_UP_MAX;
+      if (b.max.y <= feetY + stepLimit || b.min.y >= feetY + 1.80) continue;
+      const cx = Math.max(b.min.x, Math.min(pos.x, b.max.x));
+      const cz = Math.max(b.min.z, Math.min(pos.z, b.max.z));
+      const dx = pos.x - cx;
+      const dz = pos.z - cz;
+      const d2 = dx * dx + dz * dz;
+      if (d2 < r * r) {
+        if (d2 > 1e-8) {
+          const dist = Math.sqrt(d2);
+          pos.x += (dx / dist) * (rPush - dist);
+          pos.z += (dz / dist) * (rPush - dist);
+        } else {
+          const left = pos.x - b.min.x;
+          const right = b.max.x - pos.x;
+          const back = pos.z - b.min.z;
+          const front = b.max.z - pos.z;
+          const m = Math.min(left, right, back, front);
+          if (m === left) pos.x = b.min.x - rPush;
+          else if (m === right) pos.x = b.max.x + rPush;
+          else if (m === back) pos.z = b.min.z - rPush;
+          else pos.z = b.max.z + rPush;
+        }
+      }
+    }
+    for (const d of doors) {
+      const b = d.isGarage
+        ? (d.openT < 0.7 ? d.closedBox : d.openBox)
+        : (Math.abs(d.angle) < 0.7 ? d.closedBox : d.openBox);
+      if (b.max.y <= feetY + STEP_UP_MAX || b.min.y >= feetY + 1.80) continue;
+      const cx = Math.max(b.min.x, Math.min(pos.x, b.max.x));
+      const cz = Math.max(b.min.z, Math.min(pos.z, b.max.z));
+      const dx = pos.x - cx;
+      const dz = pos.z - cz;
+      const d2 = dx * dx + dz * dz;
+      if (d2 < r * r && d2 > 1e-8) {
+        const dist = Math.sqrt(d2);
+        pos.x += (dx / dist) * (rPush - dist);
+        pos.z += (dz / dist) * (rPush - dist);
+      }
+    }
+    if (!ignoreCar && feetY <= carState.y + 1.4 && feetY + 1.8 >= carState.y) {
+      const sinY = Math.sin(carState.yaw), cosY = Math.cos(carState.yaw);
+      const minD = rPush + 0.92;
+      for (const offset of [-1.20, 1.20]) {
+        const cx = carState.x - sinY * offset;
+        const cz = carState.z - cosY * offset;
+        const dx = pos.x - cx;
+        const dz = pos.z - cz;
+        const dist = Math.hypot(dx, dz);
+        if (dist < minD && dist > 1e-5) {
+          pos.x += (dx / dist) * (minD - dist);
+          pos.z += (dz / dist) * (minD - dist);
+        }
+      }
+    }
+  }
+}
+
+function getRampY(x, z) {
+  if (x >= 5.74 && x <= 9.74 && z >= -9.64 && z <= -7.84) {
+    return -0.45 * ((-7.84 - z) / 1.80);
+  }
+  return null;
+}
+
+function getFloorY(x, z, currentFeetY) {
+  let bestY = -10;
+  const rampY = getRampY(x, z);
+  if (rampY !== null && rampY <= currentFeetY + STEP_UP_MAX && rampY > bestY) {
+    bestY = rampY;
+  }
+  for (const s of walkableSurfaces) {
+    if (x >= s.minX && x <= s.maxX && z >= s.minZ && z <= s.maxZ) {
+      const stepLimit = s.isFrontStep ? FRONT_STEP_UP_MAX : STEP_UP_MAX;
+      if (s.topY <= currentFeetY + stepLimit && s.topY > bestY) {
+        bestY = s.topY;
+      }
+    }
+  }
+  return bestY > -9 ? bestY : BEACH_Y;
+}
+
+function getCarGroundY(x, z) {
+  const rampY = getRampY(x, z);
+  if (rampY !== null) return rampY;
+  if (x >= T_MIN_X && x <= T_MAX_X && z >= T_MIN_Z && z <= T_MAX_Z) return 0;
+  return BEACH_Y;
+}
+
+function carCollidesAt(nx, ny, nz, nyaw) {
+  if (nx < -118.5 || nx > 118.5 || nz < -27.2 || nz > 210.0) return true;
+  const sinY = Math.sin(nyaw), cosY = Math.cos(nyaw);
+  const r = 0.90;
+
+  for (const offset of [-1.22, 1.22]) {
+    const px = nx - sinY * offset;
+    const pz = nz - cosY * offset;
+    if (px < -118.5 || px > 118.5 || pz < -27.2 || pz > 210.0) return true;
+
+    // 4 teras basamağı duvarı (yalnızca garaj rampası açıklığı hariç)
+    if (Math.abs(pz - T_MIN_Z) < r + 0.12 && px >= T_MIN_X - r && px <= T_MAX_X + r &&
+        !(px >= 5.74 + r * 0.6 && px <= 9.74 - r * 0.6)) return true;
+
+    if (Math.abs(pz - T_MAX_Z) < r + 0.12 && px >= T_MIN_X - r && px <= T_MAX_X + r) return true;
+    if (Math.abs(px - T_MIN_X) < r + 0.12 && pz >= T_MIN_Z - r && pz <= T_MAX_Z + r) return true;
+    if (Math.abs(px - T_MAX_X) < r + 0.12 && pz >= T_MIN_Z - r && pz <= T_MAX_Z + r) return true;
+
+    for (const b of staticBoxes) {
+      if (b.max.y <= ny + 0.25 || b.min.y >= ny + 1.50) continue;
+      const cx = Math.max(b.min.x, Math.min(px, b.max.x));
+      const cz = Math.max(b.min.z, Math.min(pz, b.max.z));
+      const dx = px - cx, dz = pz - cz;
+      if (dx * dx + dz * dz < r * r) return true;
+    }
+
+    for (const d of doors) {
+      const box = d.isGarage
+        ? (d.openT < 0.7 ? d.closedBox : d.openBox)
+        : (Math.abs(d.angle) < 0.7 ? d.closedBox : d.openBox);
+      if (box.max.y <= ny + 0.25 || box.min.y >= ny + 1.50) continue;
+      const cx = Math.max(box.min.x, Math.min(px, box.max.x));
+      const cz = Math.max(box.min.z, Math.min(pz, box.max.z));
+      const dx = px - cx, dz = pz - cz;
+      if (dx * dx + dz * dz < r * r) return true;
+    }
+  }
+  return false;
+}
+
+function jetskiCollidesAt(nx, nz, nyaw) {
+  if (nx < -235 || nx > 235 || nz < -145 || nz > 325) return true;
+  const sinY = Math.sin(nyaw), cosY = Math.cos(nyaw);
+  for (const c of JETSKI_HULL_CIRCLES) {
+    const px = nx - sinY * c.offset;
+    const pz = nz - cosY * c.offset;
+    if (px < -235 || px > 235 || pz < -145 || pz > 325) return true;
+
+    // 4 tarafı deniz olan kare adanın kıyı sınırı
+    const ix = Math.max(ISLAND_MIN_X - 1.2, Math.min(px, ISLAND_MAX_X + 1.2));
+    const iz = Math.max(ISLAND_MIN_Z - 1.2, Math.min(pz, ISLAND_MAX_Z + 1.2));
+    if (Math.hypot(px - ix, pz - iz) < c.r) return true;
+
+    // İskele çarpışması
+    const cx = Math.max(-1.45, Math.min(px, 1.45));
+    const cz = Math.max(-42.00, Math.min(pz, -25.72));
+    if (Math.hypot(px - cx, pz - cz) < c.r) return true;
+  }
+  return false;
+}
+
+function resolveJetskiCollision() {
+  const sinY = Math.sin(jetskiState.yaw), cosY = Math.cos(jetskiState.yaw);
+  const shMinX = ISLAND_MIN_X - 1.2, shMaxX = ISLAND_MAX_X + 1.2;
+  const shMinZ = ISLAND_MIN_Z - 1.2, shMaxZ = ISLAND_MAX_Z + 1.2;
+
+  for (let iter = 0; iter < 3; iter++) {
+    for (const c of JETSKI_HULL_CIRCLES) {
+      let px = jetskiState.x - sinY * c.offset;
+      let pz = jetskiState.z - cosY * c.offset;
+
+      if (px < -235) jetskiState.x += (-235 - px);
+      else if (px > 235) jetskiState.x += (235 - px);
+
+      if (pz < -145) jetskiState.z += (-145 - pz);
+      else if (pz > 325) jetskiState.z += (325 - pz);
+
+      const rPush = c.r + 0.002;
+
+      // 1) Kare ada kıyı sınırından dışarı it
+      px = jetskiState.x - sinY * c.offset;
+      pz = jetskiState.z - cosY * c.offset;
+      const ix = Math.max(shMinX, Math.min(px, shMaxX));
+      const iz = Math.max(shMinZ, Math.min(pz, shMaxZ));
+      const idx = px - ix;
+      const idz = pz - iz;
+      const id2 = idx * idx + idz * idz;
+      if (id2 < c.r * c.r) {
+        if (id2 > 1e-8) {
+          const dist = Math.sqrt(id2);
+          jetskiState.x += (idx / dist) * (rPush - dist);
+          jetskiState.z += (idz / dist) * (rPush - dist);
+        } else {
+          const left = px - shMinX;
+          const right = shMaxX - px;
+          const front = pz - shMinZ;
+          const back = shMaxZ - pz;
+          const m = Math.min(left, right, front, back);
+          if (m === left) jetskiState.x -= (left + rPush);
+          else if (m === right) jetskiState.x += (right + rPush);
+          else if (m === front) jetskiState.z -= (front + rPush);
+          else jetskiState.z += (back + rPush);
+        }
+      }
+
+      // 2) İskele sınırından dışarı it
+      px = jetskiState.x - sinY * c.offset;
+      pz = jetskiState.z - cosY * c.offset;
+      const cx = Math.max(-1.45, Math.min(px, 1.45));
+      const cz = Math.max(-42.00, Math.min(pz, -25.72));
+      const dx = px - cx;
+      const dz = pz - cz;
+      const d2 = dx * dx + dz * dz;
+      if (d2 < c.r * c.r) {
+        if (d2 > 1e-8) {
+          const dist = Math.sqrt(d2);
+          jetskiState.x += (dx / dist) * (rPush - dist);
+          jetskiState.z += (dz / dist) * (rPush - dist);
+        } else {
+          const left = px - (-1.45);
+          const right = 1.45 - px;
+          const front = pz - (-42.00);
+          const back = -25.72 - pz;
+          const m = Math.min(left, right, front, back);
+          if (m === left) jetskiState.x -= (left + rPush);
+          else if (m === right) jetskiState.x += (right + rPush);
+          else if (m === front) jetskiState.z -= (front + rPush);
+          else jetskiState.z += (back + rPush);
+        }
+      }
+    }
+  }
+}
+
+// 10. KONTROLLER VE ARAÇ BİNME / İNME
+const EYE_HEIGHT = 1.55;
+let isDragging = false;
+let prev = { x: 0, y: 0 };
+const keys = {};
+const player = {
+  pos: new THREE.Vector3(0, EYE_HEIGHT, -4.35),
+  feetY: 0,
+  velY: 0,
+  yaw: Math.PI,
+  pitch: -0.05,
+  mode: 'walk'
+};
+const promptEl = document.getElementById('prompt');
+
+function getInteraction() {
+  if (player.mode === 'car') {
+    return { type: 'exit_car', label: '[E] Arabadan İn (W A S D: Sür)' };
+  }
+  if (player.mode === 'jetski') {
+    return { type: 'exit_jetski', label: "[E] Jetski'den İn (W A S D: Sür)" };
+  }
+
+  let best = null, minScore = 999;
+
+  if (player.feetY < 1.2) {
+    const dCar = Math.hypot(player.pos.x - carState.x, player.pos.z - carState.z);
+    if (dCar < 3.1 && dCar < minScore) {
+      minScore = dCar;
+      best = { type: 'enter_car', label: '[E] Arabaya Bin' };
+    }
+  }
+
+  if (player.feetY < 0.8) {
+    const dJet = Math.hypot(player.pos.x - jetskiState.x, player.pos.z - jetskiState.z);
+    if (dJet < 3.8 && dJet < minScore) {
+      minScore = dJet;
+      best = { type: 'enter_jetski', label: "[E] Jetski'ye Bin" };
+    }
+  }
+
+  for (const d of doors) {
+    if (Math.abs(player.feetY - d.floorY) > 1.5) continue;
+    const dist = Math.hypot(player.pos.x - d.worldPos.x, player.pos.z - d.worldPos.z);
+    const maxDist = d.isGarage ? 3.2 : 2.1;
+    if (dist < maxDist && dist < minScore) {
+      minScore = dist;
+      best = {
+        type: 'door',
+        door: d,
+        label: d.isOpen ? '[E] Kapıyı Kapat' : '[E] Kapıyı Aç'
+      };
+    }
+  }
+
+  return best;
+}
+
+function exitCar() {
+  const sinY = Math.sin(carState.yaw), cosY = Math.cos(carState.yaw);
+  const candidates = [
+    { x: carState.x - cosY * 1.45, z: carState.z + sinY * 1.45 },
+    { x: carState.x + cosY * 1.45, z: carState.z - sinY * 1.45 },
+    { x: carState.x + sinY * 2.55, z: carState.z + cosY * 2.55 }
+  ];
+  for (const c of candidates) {
+    const fy = getFloorY(c.x, c.z, carState.y + 0.2);
+    if (!collides(c.x, fy, c.z, false)) {
+      player.pos.set(c.x, fy + EYE_HEIGHT, c.z);
+      player.feetY = fy;
+      player.velY = 0;
+      player.mode = 'walk';
+      carState.speed = 0;
+      return;
+    }
+  }
+  player.pos.set(carState.x, carState.y + 1.5 + EYE_HEIGHT, carState.z);
+  player.feetY = carState.y;
+  player.mode = 'walk';
+  carState.speed = 0;
+}
+
+function exitJetski() {
+  const nearPier = Math.abs(jetskiState.x) < 4.5 && jetskiState.z <= -24.8 && jetskiState.z >= -43.5;
+  const cx = Math.max(ISLAND_MIN_X, Math.min(jetskiState.x, ISLAND_MAX_X));
+  const cz = Math.max(ISLAND_MIN_Z, Math.min(jetskiState.z, ISLAND_MAX_Z));
+  const distToIsland = Math.hypot(jetskiState.x - cx, jetskiState.z - cz);
+
+  if (nearPier) {
+    const clampZ = Math.max(-41.5, Math.min(-26.0, jetskiState.z));
+    player.pos.set(0.85, PIER_Y + EYE_HEIGHT, clampZ);
+    player.feetY = PIER_Y;
+  } else if (distToIsland <= 4.2) {
+    const landX = Math.max(-118.5, Math.min(118.5, cx));
+    const landZ = Math.max(-27.0, Math.min(210.0, cz));
+    player.pos.set(landX, BEACH_Y + EYE_HEIGHT, landZ);
+    player.feetY = BEACH_Y;
+  } else {
+    player.pos.set(0.85, PIER_Y + EYE_HEIGHT, -40.8);
+    player.feetY = PIER_Y;
+  }
+  player.velY = 0;
+  player.mode = 'walk';
+  jetskiState.speed = 0;
+  wakeLeft.visible = false;
+  wakeRight.visible = false;
+}
+
+window.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (e.code === 'KeyE' && !e.repeat) {
+    const inter = getInteraction();
+    if (!inter) return;
+    if (inter.type === 'door') {
+      inter.door.isOpen = !inter.door.isOpen;
+    } else if (inter.type === 'enter_car') {
+      player.mode = 'car';
+      player.yaw = carState.yaw;
+      player.pitch = -0.18;
+    } else if (inter.type === 'exit_car') {
+      exitCar();
+    } else if (inter.type === 'enter_jetski') {
+      player.mode = 'jetski';
+      player.yaw = jetskiState.yaw;
+      player.pitch = -0.18;
+      jetskiState.undocked = true;
+      if (jetskiRope) jetskiRope.visible = false;
+    } else if (inter.type === 'exit_jetski') {
+      exitJetski();
+    }
+  }
+});
+window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+renderer.domElement.addEventListener('mousedown', e => {
+  isDragging = true;
+  prev = { x: e.clientX, y: e.clientY };
+  if (document.pointerLockElement !== renderer.domElement) {
+    renderer.domElement.requestPointerLock?.();
+  }
+});
+window.addEventListener('mouseup', () => { isDragging = false; });
+
+window.addEventListener('mousemove', e => {
+  if (document.pointerLockElement === renderer.domElement) {
+    player.yaw -= e.movementX * 0.0024;
+    player.pitch -= e.movementY * 0.0024;
+  } else if (isDragging) {
+    player.yaw -= (e.clientX - prev.x) * 0.004;
+    player.pitch -= (e.clientY - prev.y) * 0.004;
+    prev = { x: e.clientX, y: e.clientY };
+  }
+  player.pitch = Math.max(-1.4, Math.min(1.4, player.pitch));
+});
+
+// 11. ANİMASYON DÖNGÜSÜ
+let last = performance.now();
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = Math.min((now - last) / 1000, 0.05);
+  last = now;
+  const t = now * 0.001;
+
+  seaMesh.position.y = SEA_Y + Math.sin(t * 1.4) * 0.025;
+  if (player.mode !== 'jetski') {
+    jetski.position.y = SEA_Y - 0.02 + Math.sin(t * 2.0) * 0.035;
+    jetski.rotation.z = Math.sin(t * 1.5) * 0.028;
+    jetski.rotation.x = Math.cos(t * 1.8) * 0.018;
+  }
+
+  for (const d of doors) {
+    if (d.isGarage) {
+      const targetT = d.isOpen ? 1 : 0;
+      d.openT += (targetT - d.openT) * Math.min(1, dt * 5);
+      d.pivot.rotation.x = -d.openT * (Math.PI / 2);
+      d.pivot.position.y = 2.56 + d.openT * 0.56;
+      d.pivot.position.z = -4.14 + d.openT * 0.16;
+    } else {
+      const target = d.isOpen ? d.openAngle : 0;
+      d.angle += (target - d.angle) * Math.min(1, dt * 10);
+      d.pivot.rotation.y = d.angle;
+    }
+  }
+
+  const inter = getInteraction();
+  if (inter) {
+    promptEl.style.display = 'block';
+    promptEl.textContent = inter.label;
+  } else {
+    promptEl.style.display = 'none';
+  }
+
+  let f = 0, r = 0;
+  if (keys['KeyW'] || keys['ArrowUp']) f += 1;
+  if (keys['KeyS'] || keys['ArrowDown']) f -= 1;
+  if (keys['KeyD'] || keys['ArrowRight']) r += 1;
+  if (keys['KeyA'] || keys['ArrowLeft']) r -= 1;
+
+  if (player.mode === 'walk') {
+    if (f !== 0 || r !== 0) {
+      const len = Math.hypot(f, r);
+      const speed = 2.9 * dt;
+      const sinY = Math.sin(player.yaw), cosY = Math.cos(player.yaw);
+      const dx = (-sinY * (f / len) + cosY * (r / len)) * speed;
+      const dz = (-cosY * (f / len) - sinY * (r / len)) * speed;
+
+      const oldX = player.pos.x, oldZ = player.pos.z;
+      player.pos.x = Math.max(-119.3, Math.min(119.3, player.pos.x + dx));
+      player.pos.z = Math.max(-41.8, Math.min(210.8, player.pos.z + dz));
+      resolveCollisions(player.pos, player.feetY);
+
+      if (collides(player.pos.x, player.feetY, player.pos.z)) {
+        player.pos.x = oldX;
+        player.pos.z = oldZ;
+        if (!collides(player.pos.x + dx, player.feetY, player.pos.z)) player.pos.x += dx;
+        if (!collides(player.pos.x, player.feetY, player.pos.z + dz)) player.pos.z += dz;
+      }
+    }
+
+    const targetFeetY = getFloorY(player.pos.x, player.pos.z, player.feetY);
+    if (targetFeetY >= player.feetY) {
+      player.feetY = targetFeetY;
+      player.velY = 0;
+    } else {
+      player.velY -= 20 * dt;
+      player.feetY += player.velY * dt;
+      if (player.feetY <= targetFeetY) {
+        player.feetY = targetFeetY;
+        player.velY = 0;
+      }
+    }
+
+    resolveCollisions(player.pos, player.feetY);
+
+    const targetCamY = player.feetY + EYE_HEIGHT;
+    player.pos.y += (targetCamY - player.pos.y) * Math.min(1, dt * 15);
+    camera.position.copy(player.pos);
+
+  } else if (player.mode === 'car') {
+    const accel = 11.0;
+    if (f > 0) carState.speed += accel * dt;
+    else if (f < 0) carState.speed -= accel * 0.9 * dt;
+    else carState.speed *= Math.pow(0.18, dt);
+
+    carState.speed = Math.max(-6.5, Math.min(14.5, carState.speed));
+
+    const targetSteer = -r * 0.55;
+    carState.steer += (targetSteer - carState.steer) * Math.min(1, dt * 8);
+    carFrontSteerGroups.forEach(g => { g.rotation.y = carState.steer * 0.6; });
+
+    if (Math.abs(carState.speed) > 0.15) {
+      const turnRate = (carState.speed / 5.5) * carState.steer * 1.9 * dt;
+      const nextYaw = carState.yaw + turnRate;
+      if (!carCollidesAt(carState.x, carState.y, carState.z, nextYaw)) {
+        carState.yaw = nextYaw;
+        player.yaw += turnRate;
+      }
+    }
+
+    const dx = -Math.sin(carState.yaw) * carState.speed * dt;
+    const dz = -Math.cos(carState.yaw) * carState.speed * dt;
+    const nextY = getCarGroundY(carState.x + dx, carState.z + dz);
+
+    if (!carCollidesAt(carState.x + dx, nextY, carState.z + dz, carState.yaw)) {
+      carState.x += dx;
+      carState.z += dz;
+      carState.y = nextY;
+    } else {
+      carState.speed *= -0.25;
+    }
+
+    const spinDelta = -(carState.speed * dt) / 0.34;
+    carWheels.forEach(w => { w.rotation.x += spinDelta; });
+
+    car.position.set(carState.x, carState.y, carState.z);
+    car.rotation.y = carState.yaw;
+
+    const frontY = getCarGroundY(carState.x - Math.sin(carState.yaw) * 1.2, carState.z - Math.cos(carState.yaw) * 1.2);
+    const rearY = getCarGroundY(carState.x + Math.sin(carState.yaw) * 1.2, carState.z + Math.cos(carState.yaw) * 1.2);
+    car.rotation.x = Math.atan2(frontY - rearY, 2.4);
+
+    const camDist = 3.8;
+    const camHeight = 1.85 - Math.sin(player.pitch) * 1.4;
+    camera.position.set(
+      carState.x + Math.sin(player.yaw) * camDist * Math.cos(player.pitch * 0.4),
+      Math.max(carState.y + 0.55, carState.y + camHeight),
+      carState.z + Math.cos(player.yaw) * camDist * Math.cos(player.pitch * 0.4)
+    );
+
+  } else if (player.mode === 'jetski') {
+    const accel = 13.0;
+    if (f > 0) jetskiState.speed += accel * dt;
+    else if (f < 0) jetskiState.speed -= accel * 0.7 * dt;
+    else jetskiState.speed *= Math.pow(0.24, dt);
+
+    jetskiState.speed = Math.max(-4.5, Math.min(16.5, jetskiState.speed));
+
+    const targetTurn = -r;
+    jetskiState.steer += (targetTurn - jetskiState.steer) * Math.min(1, dt * 6);
+
+    if (Math.abs(jetskiState.speed) > 0.2 || Math.abs(r) > 0) {
+      const factor = Math.abs(jetskiState.speed) > 0.4 ? Math.sign(jetskiState.speed) : 0.4;
+      const turnDelta = jetskiState.steer * factor * 1.85 * dt;
+      jetskiState.yaw += turnDelta;
+      player.yaw += turnDelta;
+      resolveJetskiCollision();
+    }
+
+    const dx = -Math.sin(jetskiState.yaw) * jetskiState.speed * dt;
+    const dz = -Math.cos(jetskiState.yaw) * jetskiState.speed * dt;
+
+    if (!jetskiCollidesAt(jetskiState.x + dx, jetskiState.z + dz, jetskiState.yaw)) {
+      jetskiState.x += dx;
+      jetskiState.z += dz;
+    } else {
+      let moved = false;
+      if (!jetskiCollidesAt(jetskiState.x + dx, jetskiState.z, jetskiState.yaw)) {
+        jetskiState.x += dx;
+        moved = true;
+      }
+      if (!jetskiCollidesAt(jetskiState.x, jetskiState.z + dz, jetskiState.yaw)) {
+        jetskiState.z += dz;
+        moved = true;
+      }
+      jetskiState.speed *= moved ? 0.96 : 0.6;
+    }
+    resolveJetskiCollision();
+
+    const bob = Math.sin(t * 2.8) * 0.035;
+    jetski.position.set(jetskiState.x, SEA_Y - 0.02 + bob, jetskiState.z);
+    jetski.rotation.y = jetskiState.yaw;
+    jetski.rotation.z = -jetskiState.steer * Math.min(1, Math.abs(jetskiState.speed) / 8) * 0.26;
+    jetski.rotation.x = Math.max(-0.08, Math.min(0.14, jetskiState.speed * 0.008));
+
+    const movingFast = Math.abs(jetskiState.speed) > 1.5;
+    wakeLeft.visible = movingFast;
+    wakeRight.visible = movingFast;
+    if (movingFast) {
+      const s = 0.6 + Math.min(1.4, Math.abs(jetskiState.speed) / 10);
+      wakeLeft.scale.z = s;
+      wakeRight.scale.z = s;
+    }
+
+    const camDist = 3.5;
+    const camHeight = 1.65 - Math.sin(player.pitch) * 1.3;
+    camera.position.set(
+      jetskiState.x + Math.sin(player.yaw) * camDist * Math.cos(player.pitch * 0.4),
+      Math.max(SEA_Y + 0.45, SEA_Y + camHeight),
+      jetskiState.z + Math.cos(player.yaw) * camDist * Math.cos(player.pitch * 0.4)
+    );
+  }
+
+  camera.rotation.order = 'YXZ';
+  camera.rotation.y = player.yaw;
+  camera.rotation.x = player.pitch;
+
+  renderer.render(scene, camera);
+}
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>
