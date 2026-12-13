@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Geometri Yazılımı</title>
+  <style>
+    :root {
+      --bg: #c7c7c7;
+      --panel: #c7c7c7;
+      --border: #9e9e9e;
+      --text: #0f172a;
+      --muted: #334155;
+      --primary: #2563eb;
+      --primary-light: #b3c7eb;
+      --danger: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Üst Araç Çubuğu */
+    header {
+      height: 56px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      gap: 12px;
+      z-index: 10;
+    }
+
+    .brand {
+      font-weight: 700;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--primary);
+      white-space: nowrap;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tool-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tool-btn:hover {
+      background: #b5b5b5;
+    }
+
+    .tool-btn.active {
+      background: var(--primary-light);
+      border-color: var(--primary);
+      color: #1e3a8a;
+    }
+
+    .tool-btn.danger:hover {
+      background: #e5b3b3;
+      border-color: var(--danger);
+      color: #991b1b;
+    }
+
+    .divider {
+      width: 1px;
+      height: 24px;
+      background: var(--border);
+      margin: 0 4px;
+    }
+
+    /* Ana Alan */
+    main {
+      flex: 1;
+      display: flex;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Sol Nesne Paneli */
+    aside {
+      width: 260px;
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      z-index: 5;
+    }
+
+    .aside-header {
+      padding: 12px 16px;
+      font-weight: 600;
+      font-size: 13px;
+      border-bottom: 1px solid var(--border);
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .object-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .object-item {
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #c7c7c7;
+      border: 1px solid #a8a8a8;
+    }
+
+    .object-item:hover {
+      border-color: #7a7a7a;
+    }
+
+    .obj-meta {
+      color: var(--muted);
+      font-family: monospace;
+      font-size: 12px;
+    }
+
+    .empty-msg {
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+      padding: 24px 12px;
+    }
+
+    /* Tuval Alanı */
+    .canvas-container {
+      flex: 1;
+      position: relative;
+      background: #c7c7c7;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    /* Alt Durum ve Büyütme/Küçültme Çubuğu */
+    footer {
+      height: 44px;
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      font-size: 13px;
+      z-index: 10;
+    }
+
+    .status-info {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      color: var(--muted);
+    }
+
+    .coord-badge {
+      font-family: monospace;
+      background: #c7c7c7;
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 6px;
+      color: var(--text);
+      min-width: 150px;
+      text-align: center;
+    }
+
+    .zoom-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .zoom-btn {
+      width: 28px;
+      height: 28px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .zoom-btn:hover {
+      background: #b5b5b5;
+    }
+
+    input[type="range"] {
+      width: 140px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .zoom-percent {
+      font-family: monospace;
+      min-width: 48px;
+      text-align: right;
+      font-weight: 600;
+    }
+
+    /* İpucu Kutusu */
+    .hint-toast {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.85);
+      color: #e2e8f0;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 12px;
+      pointer-events: none;
+      opacity: 0.9;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <polygon points="12 2 22 20 2 20"></polygon>
+        <circle cx="12" cy="14" r="2"></circle>
+      </svg>
+      Geometri Stüdyosu
+    </div>
+
+    <div class="toolbar">
+      <button class="tool-btn active" data-tool="move" title="Noktaları taşı veya tuvali kaydır">
+        ✋ Taşı / Kaydır
+      </button>
+      <button class="tool-btn" data-tool="point" title="Düzleme nokta koy">
+        ● Nokta
+      </button>
+      <button class="tool-btn" data-tool="segment" title="İki nokta arası doğru parçası çiz">
+        ╱ Doğru Parçası
+      </button>
+      <button class="tool-btn" data-tool="polygon" title="Noktaları sırayla birbirine bağla (Bitirmek için ilk noktaya veya çift tıkla)">
+        ⬠ Alan / Bölge
+      </button>
+
+      <div class="divider"></div>
+
+      <button class="tool-btn" id="undoBtn" title="Son işlemi geri al">↶ Geri Al</button>
+      <button class="tool-btn danger" id="clearBtn" title="Tüm çizimleri temizle">🗑 Temizle</button>
+    </div>
+  </header>
+
+  <main>
+    <aside>
+      <div class="aside-header">Geometrik Nesneler</div>
+      <div class="object-list" id="objectList">
+        <div class="empty-msg">Henüz nesne oluşturulmadı.<br>Araçları kullanarak çizime başlayın.</div>
+      </div>
+    </aside>
+
+    <div class="canvas-container" id="canvasContainer">
+      <canvas id="geoCanvas"></canvas>
+      <div class="hint-toast" id="hintToast">Tuvali sürükleyebilir veya noktaları taşıyabilirsiniz.</div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="status-info">
+      <div class="coord-badge" id="coordDisplay">x: 0.0, y: 0.0</div>
+      <span id="toolHint">Sağ tuş veya orta tuş ile her araçta tuvali kaydırabilirsiniz.</span>
+    </div>
+
+    <div class="zoom-bar">
+      <button class="zoom-btn" id="resetViewBtn" title="Görünümü Sıfırla (Merkez)">⌖</button>
+      <button class="zoom-btn" id="zoomOutBtn" title="Küçült">−</button>
+      <input type="range" id="zoomSlider" min="15" max="150" value="50" />
+      <button class="zoom-btn" id="zoomInBtn" title="Büyüt">+</button>
+      <span class="zoom-percent" id="zoomPercent">100%</span>
+    </div>
+  </footer>
+
+  <script>
+    const canvas = document.getElementById('geoCanvas');
+    const ctx = canvas.getContext('2d');
+    const container = document.getElementById('canvasContainer');
+
+    // UI Elemanları
+    const toolBtns = document.querySelectorAll('.tool-btn[data-tool]');
+    const undoBtn = document.getElementById('undoBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const objectListEl = document.getElementById('objectList');
+    const coordDisplay = document.getElementById('coordDisplay');
+    const hintToast = document.getElementById('hintToast');
+
+    const zoomSlider = document.getElementById('zoomSlider');
+    const zoomInBtn = document.getElementById('zoomInBtn');
+    const zoomOutBtn = document.getElementById('zoomOutBtn');
+    const resetViewBtn = document.getElementById('resetViewBtn');
+    const zoomPercent = document.getElementById('zoomPercent');
+
+    // Durum Yönetimi
+    let state = {
+      tool: 'move', // move, point, segment, polygon
+      scale: 50,    // 1 birim = kaç piksel (varsayılan 50px = %100)
+      offsetX: 0,
+      offsetY: 0,
+      points: [],   // { id, label, x, y }
+      segments: [], // { id, p1Id, p2Id }
+      polygons: [], // { id, pointIds: [] }
+      history: [],
+      activeSegmentStart: null,
+      activePolygonPoints: [],
+      mouseWorld: { x: 0, y: 0 },
+      mouseScreen: { x: 0, y: 0 },
+      hoveredPointId: null,
+      draggingPointId: null,
+      isPanning: false,
+      panStart: { x: 0, y: 0 }
+    };
+
+    const hints = {
+      move: 'Tuvali kaydırmak için boş alandan sürükleyin; noktaları taşımak için noktadan tutun.',
+      point: 'Düzleme tıklayarak yeni nokta yerleştirin.',
+      segment: 'İki nokta seçin veya tıklayarak doğru parçası oluşturun.',
+      polygon: 'Noktaları sırayla birbirine bağlayın. Kapatmak için ilk noktaya tıklayın veya çift tıklayın.'
+    };
+
+    // Etiket Üretici (A, B, C... Z, A1, B1...)
+    function getNextLabel() {
+      const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+      const used = new Set(state.points.map(p => p.label));
+      let index = 0;
+      while (true) {
+        const suffix = Math.floor(index / 26);
+        const letter = alphabet[index % 26];
+        const label = suffix === 0 ? letter : `${letter}${suffix}`;
+        if (!used.has(label)) return label;
+        index++;
+      }
+    }
+
+    // Geçmişe Kaydet (Undo)
+    function saveHistory() {
+      state.history.push(JSON.stringify({
+        points: state.points,
+        segments: state.segments,
+        polygons: state.polygons
+      }));
+      if (state.history.length > 40) state.history.shift();
+    }
+
+    // Koordinat Dönüşümleri
+    function worldToScreen(wx, wy) {
+      const cx = canvas.clientWidth / 2 + state.offsetX;
+      const cy = canvas.clientHeight / 2 + state.offsetY;
+      return {
+        x: cx + wx * state.scale,
+        y: cy - wy * state.scale
+      };
+    }
+
+    function screenToWorld(sx, sy) {
+      const cx = canvas.clientWidth / 2 + state.offsetX;
+      const cy = canvas.clientHeight / 2 + state.offsetY;
+      return {
+        x: (sx - cx) / state.scale,
+        y: (cy - sy) / state.scale
+      };
+    }
+
+    // Tuval Boyutlandırma (Retina/DPI Uyumlu)
+    function resizeCanvas() {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = container.getBoundingClientRect();
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      draw();
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+
+    // En Yakın Noktayı Bul
+    function findNearestPoint(sx, sy, threshold = 12) {
+      let nearest = null;
+      let minDist = threshold;
+      for (const p of state.points) {
+        const sp = worldToScreen(p.x, p.y);
+        const dist = Math.hypot(sp.x - sx, sp.y - sy);
+        if (dist < minDist) {
+          minDist = dist;
+          nearest = p;
+        }
+      }
+      return nearest;
+    }
+
+    function getPointById(id) {
+      return state.points.find(p => p.id === id);
+    }
+
+    function createPoint(wx, wy) {
+      const p = {
+        id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        label: getNextLabel(),
+        x: Number(wx.toFixed(2)),
+        y: Number(wy.toFixed(2))
+      };
+      state.points.push(p);
+      return p;
+    }
+
+    // Bölge Bağlantısını Tamamla
+    function finishPolygon() {
+      if (state.activePolygonPoints.length >= 3) {
+        saveHistory();
+        state.polygons.push({
+          id: 'poly_' + Date.now(),
+          pointIds: [...state.activePolygonPoints]
+        });
+        updateObjectList();
+      }
+      state.activePolygonPoints = [];
+      draw();
+    }
+
+    // Araç Seçimi
+    toolBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        toolBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.tool = btn.dataset.tool;
+        state.activeSegmentStart = null;
+        state.activePolygonPoints = [];
+        canvas.style.cursor = state.tool === 'move' ? 'grab' : 'crosshair';
+        hintToast.textContent = hints[state.tool];
+        draw();
+      });
+    });
+
+    // Büyütme / Küçültme Çubuğu
+    function setZoom(newScale) {
+      state.scale = Math.max(15, Math.min(150, newScale));
+      zoomSlider.value = state.scale;
+      zoomPercent.textContent = Math.round((state.scale / 50) * 100) + '%';
+      draw();
+    }
+
+    zoomSlider.addEventListener('input', e => setZoom(Number(e.target.value)));
+    zoomInBtn.addEventListener('click', () => setZoom(state.scale + 10));
+    zoomOutBtn.addEventListener('click', () => setZoom(state.scale - 10));
+    resetViewBtn.addEventListener('click', () => {
+      state.offsetX = 0;
+      state.offsetY = 0;
+      setZoom(50);
+    });
+
+    canvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 5 : -5;
+      setZoom(state.scale + delta);
+    }, { passive: false });
+
+    // Geri Al ve Temizle
+    undoBtn.addEventListener('click', () => {
+      if (state.activePolygonPoints.length > 0) {
+        state.activePolygonPoints.pop();
+        draw();
+        return;
+      }
+      if (state.activeSegmentStart) {
+        state.activeSegmentStart = null;
+        draw();
+        return;
+      }
+      if (state.history.length === 0) return;
+      const prev = JSON.parse(state.history.pop());
+      state.points = prev.points;
+      state.segments = prev.segments;
+      state.polygons = prev.polygons;
+      updateObjectList();
+      draw();
+    });
+
+    clearBtn.addEventListener('click', () => {
+      if (state.points.length === 0 && state.segments.length === 0 && state.polygons.length === 0) return;
+      saveHistory();
+      state.points = [];
+      state.segments = [];
+      state.polygons = [];
+      state.activeSegmentStart = null;
+      state.activePolygonPoints = [];
+      updateObjectList();
+      draw();
+    });
+
+    // Fare Etkileşimleri
+    canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+    canvas.addEventListener('mousedown', e => {
+      const rect = canvas.getBoundingClientRect();
+      const sx = e.clientX - rect.left;
+      const sy = e.clientY - rect.top;
+      const nearPt = findNearestPoint(sx, sy);
+
+      if (e.button === 1 || e.button === 2) {
+        state.isPanning = true;
+        state.panStart = { x: e.clientX - state.offsetX, y: e.clientY - state.offsetY };
+        canvas.style.cursor = 'grabbing';
+        return;
+      }
+
+      if (state.tool === 'move') {
+        if (nearPt) {
+          saveHistory();
+          state.draggingPointId = nearPt.id;
+          canvas.style.cursor = 'grabbing';
+        } else {
+          state.isPanning = true;
+          state.panStart = { x: e.clientX - state.offsetX, y: e.clientY - state.offsetY };
+          canvas.style.cursor = 'grabbing';
+        }
+      } else if (state.tool === 'point') {
+        saveHistory();
+        const w = screenToWorld(sx, sy);
+        createPoint(w.x, w.y);
+        updateObjectList();
+        draw();
+      } else if (state.tool === 'segment') {
+        const w = screenToWorld(sx, sy);
+        if (!state.activeSegmentStart) {
+          saveHistory();
+          const pt = nearPt || createPoint(w.x, w.y);
+          state.activeSegmentStart = pt.id;
+          updateObjectList();
+        } else {
+          const pt2 = nearPt || createPoint(w.x, w.y);
+          if (pt2.id !== state.activeSegmentStart) {
+            state.segments.push({
+              id: 'seg_' + Date.now(),
+              p1Id: state.activeSegmentStart,
+              p2Id: pt2.id
+            });
+          }
+          state.activeSegmentStart = null;
+          updateObjectList();
+        }
+        draw();
+      } else if (state.tool === 'polygon') {
+        const w = screenToWorld(sx, sy);
+        if (nearPt && state.activePolygonPoints.length >= 3 && nearPt.id === state.activePolygonPoints[0]) {
+          finishPolygon();
+          return;
+        }
+        if (state.activePolygonPoints.length === 0) saveHistory();
+        const pt = nearPt || createPoint(w.x, w.y);
+        if (!state.activePolygonPoints.includes(pt.id)) {
+          state.activePolygonPoints.push(pt.id);
+        }
+        updateObjectList();
+        draw();
+      }
+    });
+
+    canvas.addEventListener('dblclick', () => {
+      if (state.tool === 'polygon' && state.activePolygonPoints.length >= 3) {
+        finishPolygon();
+      }
+    });
+
+    window.addEventListener('mousemove', e => {
+      const rect = canvas.getBoundingClientRect();
+      const sx = e.clientX - rect.left;
+      const sy = e.clientY - rect.top;
+      state.mouseScreen = { x: sx, y: sy };
+
+      if (state.isPanning) {
+        state.offsetX = e.clientX - state.panStart.x;
+        state.offsetY = e.clientY - state.panStart.y;
+        draw();
+        return;
+      }
+
+      const w = screenToWorld(sx, sy);
+      state.mouseWorld = w;
+      coordDisplay.textContent = `x: ${w.x.toFixed(1)}, y: ${w.y.toFixed(1)}`;
+
+      if (state.draggingPointId) {
+        const pt = getPointById(state.draggingPointId);
+        if (pt) {
+          pt.x = Number(w.x.toFixed(2));
+          pt.y = Number(w.y.toFixed(2));
+          updateObjectList();
+          draw();
+        }
+        return;
+      }
+
+      const nearPt = findNearestPoint(sx, sy);
+      const prevHover = state.hoveredPointId;
+      state.hoveredPointId = nearPt ? nearPt.id : null;
+
+      if (state.tool === 'move') {
+        canvas.style.cursor = nearPt ? 'pointer' : 'grab';
+      }
+
+      if (prevHover !== state.hoveredPointId || state.activeSegmentStart || state.activePolygonPoints.length > 0) {
+        draw();
+      }
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (state.isPanning) {
+        state.isPanning = false;
+        canvas.style.cursor = state.tool === 'move' ? 'grab' : 'crosshair';
+      }
+      if (state.draggingPointId) {
+        state.draggingPointId = null;
+        canvas.style.cursor = state.tool === 'move' ? 'grab' : 'crosshair';
+      }
+    });
+
+    // Nesne Listesini Güncelle
+    function updateObjectList() {
+      if (state.points.length === 0 && state.segments.length === 0 && state.polygons.length === 0) {
+        objectListEl.innerHTML = '<div class="empty-msg">Henüz nesne oluşturulmadı.<br>Araçları kullanarak çizime başlayın.</div>';
+        return;
+      }
+
+      let html = '';
+
+      state.polygons.forEach((poly, idx) => {
+        const labels = poly.pointIds.map(id => getPointById(id)?.label).filter(Boolean);
+        const path = [...labels, labels[0]].join('-');
+        html += `
+          <div class="object-item">
+            <span><strong>Bağlantı ${idx + 1}</strong></span>
+            <span class="obj-meta">${path}</span>
+          </div>`;
+      });
+
+      state.segments.forEach(seg => {
+        const p1 = getPointById(seg.p1Id);
+        const p2 = getPointById(seg.p2Id);
+        if (!p1 || !p2) return;
+        const len = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+        html += `
+          <div class="object-item">
+            <span><strong>Doğru</strong> [${p1.label}${p2.label}]</span>
+            <span class="obj-meta">${len.toFixed(2)} br</span>
+          </div>`;
+      });
+
+      state.points.forEach(pt => {
+        html += `
+          <div class="object-item">
+            <span><strong>Nokta ${pt.label}</strong></span>
+            <span class="obj-meta">(${pt.x}, ${pt.y})</span>
+          </div>`;
+      });
+
+      objectListEl.innerHTML = html;
+    }
+
+    // Çizim Motoru
+    function draw() {
+      const width = canvas.clientWidth;
+      const height = canvas.clientHeight;
+      ctx.clearRect(0, 0, width, height);
+
+      // Arka plan rengi
+      ctx.fillStyle = '#c7c7c7';
+      ctx.fillRect(0, 0, width, height);
+
+      // 1. Çoklu Nokta Bağlantıları (Alanlar görünmez, sadece kenar çizgileri)
+      state.polygons.forEach(poly => {
+        const pts = poly.pointIds.map(getPointById).filter(Boolean);
+        if (pts.length < 3) return;
+
+        ctx.beginPath();
+        pts.forEach((p, i) => {
+          const sp = worldToScreen(p.x, p.y);
+          if (i === 0) ctx.moveTo(sp.x, sp.y);
+          else ctx.lineTo(sp.x, sp.y);
+        });
+        ctx.closePath();
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+      });
+
+      // Çizilmekte Olan Bağlantı Önizlemesi
+      if (state.activePolygonPoints.length > 0) {
+        const pts = state.activePolygonPoints.map(getPointById).filter(Boolean);
+        const mouseSp = worldToScreen(state.mouseWorld.x, state.mouseWorld.y);
+
+        ctx.beginPath();
+        pts.forEach((p, i) => {
+          const sp = worldToScreen(p.x, p.y);
+          if (i === 0) ctx.moveTo(sp.x, sp.y);
+          else ctx.lineTo(sp.x, sp.y);
+        });
+        ctx.lineTo(mouseSp.x, mouseSp.y);
+        ctx.setLineDash([6, 4]);
+        ctx.strokeStyle = '#2563eb';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // 2. Doğru Parçaları
+      state.segments.forEach(seg => {
+        const p1 = getPointById(seg.p1Id);
+        const p2 = getPointById(seg.p2Id);
+        if (!p1 || !p2) return;
+
+        const sp1 = worldToScreen(p1.x, p1.y);
+        const sp2 = worldToScreen(p2.x, p2.y);
+
+        ctx.beginPath();
+        ctx.moveTo(sp1.x, sp1.y);
+        ctx.lineTo(sp2.x, sp2.y);
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        const len = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+        const mx = (sp1.x + sp2.x) / 2;
+        const my = (sp1.y + sp2.y) / 2;
+        ctx.fillStyle = '#c7c7c7';
+        ctx.fillRect(mx - 18, my - 10, 36, 18);
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '11px monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(len.toFixed(1), mx, my);
+      });
+
+      // Çizilmekte Olan Doğru Parçası Önizlemesi
+      if (state.activeSegmentStart) {
+        const p1 = getPointById(state.activeSegmentStart);
+        if (p1) {
+          const sp1 = worldToScreen(p1.x, p1.y);
+          const mouseSp = worldToScreen(state.mouseWorld.x, state.mouseWorld.y);
+          ctx.beginPath();
+          ctx.moveTo(sp1.x, sp1.y);
+          ctx.lineTo(mouseSp.x, mouseSp.y);
+          ctx.setLineDash([6, 4]);
+          ctx.strokeStyle = '#2563eb';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+      }
+
+      // 3. Noktalar (#eb4034)
+      state.points.forEach(pt => {
+        const sp = worldToScreen(pt.x, pt.y);
+        const isHovered = pt.id === state.hoveredPointId;
+        const isStartPoly = state.activePolygonPoints[0] === pt.id;
+
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, isHovered || isStartPoly ? 7 : 5, 0, Math.PI * 2);
+        ctx.fillStyle = '#eb4034';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = isStartPoly ? '#10b981' : '#c7c7c7';
+        ctx.stroke();
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 13px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText(pt.label, sp.x + 8, sp.y - 6);
+      });
+    }
+
+    // Başlat
+    resizeCanvas();
+  </script>
+</body>
+</html>
