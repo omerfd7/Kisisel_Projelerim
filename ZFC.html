@@ -3,609 +3,150 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Hiçlikten Evren Kurmak — ZF Kümeler Kuramını İcat Et</title>
+<title>ZFC Kümeler Kuramı</title>
 <style>
-  :root {
-    --bg: #070910;
-    --panel: #0f1422;
-    --panel-2: #161d31;
-    --border: #253152;
-    --text: #e6ecff;
-    --muted: #8f9ec4;
-    --accent: #4de1ff;
-    --accent-2: #a970ff;
-    --gold: #ffd166;
-    --danger: #ff5c7c;
-    --success: #38e59d;
-    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  * {
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+    font-size: 16px;
+    font-weight: normal;
+    color: #000000;
   }
 
-  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    background: #ffffff;
+    line-height: 1.5;
+  }
 
   body {
-    margin: 0;
-    font-family: var(--sans);
-    background: radial-gradient(circle at 50% 0%, #111830 0%, var(--bg) 65%);
-    color: var(--text);
-    min-height: 100vh;
     display: flex;
     flex-direction: column;
-    line-height: 1.6;
   }
 
-  /* Header */
-  header {
-    padding: 16px 24px;
-    border-bottom: 1px solid var(--border);
-    background: rgba(7, 9, 16, 0.85);
-    backdrop-filter: blur(10px);
+  .bar {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    position: sticky;
-    top: 0;
-    z-index: 50;
-  }
-
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-
-  .brand-orb {
-    width: 34px;
-    height: 34px;
-    border-radius: 50%;
-    border: 2px solid var(--accent);
-    box-shadow: 0 0 18px rgba(77, 225, 255, 0.35), inset 0 0 10px rgba(169, 112, 255, 0.3);
-    display: grid;
-    place-items: center;
-    font-weight: 700;
-    color: var(--accent);
-    font-size: 15px;
-  }
-
-  .brand h1 {
-    margin: 0;
-    font-size: 16px;
-    letter-spacing: 0.3px;
-  }
-
-  .brand p {
-    margin: 0;
-    font-size: 12px;
-    color: var(--muted);
-  }
-
-  .progress-pill {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    background: var(--panel);
-    border: 1px solid var(--border);
-    padding: 6px 14px;
-    border-radius: 999px;
-    font-size: 13px;
-  }
-
-  .progress-bar-bg {
-    width: 110px;
-    height: 6px;
-    background: #1d2642;
-    border-radius: 999px;
-    overflow: hidden;
-  }
-
-  .progress-bar-fill {
-    height: 100%;
-    width: 0%;
-    background: linear-gradient(90deg, var(--accent), var(--success));
-    transition: width 0.4s ease;
-  }
-
-  /* Layout */
-  .layout {
-    display: grid;
-    grid-template-columns: 270px 1fr;
-    max-width: 1280px;
-    width: 100%;
-    margin: 0 auto;
-    flex: 1;
-    gap: 24px;
-    padding: 24px;
-  }
-
-  @media (max-width: 900px) {
-    .layout {
-      grid-template-columns: 1fr;
-      padding: 14px;
-    }
-  }
-
-  /* Sidebar */
-  aside {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    padding: 14px;
-    height: fit-content;
-    position: sticky;
-    top: 86px;
-  }
-
-  @media (max-width: 900px) {
-    aside { position: static; }
-  }
-
-  .nav-title {
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 1.2px;
-    color: var(--muted);
-    margin: 4px 8px 10px;
-  }
-
-  .chapter-btn {
-    width: 100%;
-    text-align: left;
-    background: transparent;
-    border: 1px solid transparent;
-    color: var(--muted);
-    padding: 10px 12px;
-    border-radius: 10px;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
     gap: 8px;
-    font-size: 13.5px;
-    transition: all 0.2s;
-    margin-bottom: 4px;
+    padding: 8px 12px;
+    border-bottom: 1px solid #000000;
+    background: #ffffff;
   }
 
-  .chapter-btn:hover {
-    background: rgba(255,255,255,0.04);
-    color: var(--text);
+  .bar-step {
+    margin-left: auto;
   }
 
-  .chapter-btn.active {
-    background: rgba(77, 225, 255, 0.1);
-    border-color: rgba(77, 225, 255, 0.35);
-    color: var(--text);
-    font-weight: 600;
-  }
-
-  .chapter-btn .status-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: #2b3759;
-    flex-shrink: 0;
-  }
-
-  .chapter-btn.done .status-dot {
-    background: var(--success);
-    box-shadow: 0 0 8px var(--success);
-  }
-
-  /* Main Stage */
   main {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 20px;
-    padding: 28px;
+    width: 100%;
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 20px 16px 40px;
     display: flex;
     flex-direction: column;
-    gap: 22px;
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    gap: 16px;
   }
 
-  .stage-header {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-
-  .stage-tag {
-    font-size: 12px;
-    color: var(--accent);
-    font-weight: 600;
-    letter-spacing: 0.8px;
-    text-transform: uppercase;
-  }
-
-  .stage-title {
+  h1, p {
     margin: 0;
-    font-size: 26px;
-    line-height: 1.25;
   }
 
-  .story-box {
-    background: rgba(255,255,255,0.03);
-    border-left: 3px solid var(--accent-2);
-    padding: 14px 18px;
-    border-radius: 0 12px 12px 0;
-    font-size: 15.5px;
-    color: #d6e0fa;
+  .box {
+    border: 1px solid #000000;
+    padding: 14px;
+    background: #ffffff;
   }
 
-  /* Interactive Canvas Area */
-  .lab-box {
-    background: #090d18;
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    padding: 22px;
-    position: relative;
-    overflow: hidden;
-  }
-
-  .lab-label {
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    color: var(--muted);
-    margin-bottom: 14px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-
-  /* Buttons & Controls */
-  .btn {
-    background: var(--panel-2);
-    border: 1px solid var(--border);
-    color: var(--text);
-    padding: 10px 16px;
-    border-radius: 10px;
-    cursor: pointer;
-    font-size: 14px;
-    font-weight: 500;
-    transition: all 0.2s;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .btn:hover:not(:disabled) {
-    border-color: var(--accent);
-    transform: translateY(-1px);
-  }
-
-  .btn:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-  }
-
-  .btn-primary {
-    background: linear-gradient(135deg, #1b6ca8, #4d45b5);
-    border-color: rgba(77, 225, 255, 0.5);
-    color: #fff;
-    font-weight: 600;
-  }
-
-  .btn-primary:hover:not(:disabled) {
-    box-shadow: 0 0 20px rgba(77, 225, 255, 0.3);
-  }
-
-  .btn-danger {
-    background: rgba(255, 92, 124, 0.14);
-    border-color: rgba(255, 92, 124, 0.5);
-    color: #ffb3c2;
-  }
-
-  .btn-success {
-    background: rgba(56, 229, 157, 0.14);
-    border-color: rgba(56, 229, 157, 0.5);
-    color: #9ff7d1;
-  }
-
-  /* Choice Cards */
-  .decision-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-    gap: 12px;
-  }
-
-  .choice-card {
-    background: var(--panel-2);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 15px;
-    text-align: left;
-    color: var(--text);
-    cursor: pointer;
-    transition: all 0.2s;
-  }
-
-  .choice-card:hover {
-    border-color: var(--accent);
-    background: #1b243d;
-  }
-
-  .choice-card.wrong {
-    border-color: var(--danger);
-    background: rgba(255, 92, 124, 0.1);
-    animation: shake 0.35s;
-  }
-
-  .choice-card.correct {
-    border-color: var(--success);
-    background: rgba(56, 229, 157, 0.1);
-  }
-
-  .choice-title {
-    font-weight: 600;
-    margin-bottom: 6px;
-    display: block;
-    font-size: 14.5px;
-  }
-
-  .choice-desc {
-    font-size: 13px;
-    color: var(--muted);
-    display: block;
-  }
-
-  /* Feedback & Discovery Card */
-  .feedback {
-    padding: 12px 16px;
-    border-radius: 10px;
-    font-size: 14px;
-    display: none;
-  }
-
-  .feedback.show { display: block; }
-  .feedback.error {
-    background: rgba(255, 92, 124, 0.12);
-    border: 1px solid rgba(255, 92, 124, 0.4);
-    color: #ffc2cf;
-  }
-  .feedback.info {
-    background: rgba(77, 225, 255, 0.1);
-    border: 1px solid rgba(77, 225, 255, 0.35);
-    color: #ccf6ff;
-  }
-
-  .invention-card {
-    background: linear-gradient(135deg, rgba(56, 229, 157, 0.12), rgba(77, 225, 255, 0.08));
-    border: 1px solid rgba(56, 229, 157, 0.45);
-    border-radius: 16px;
-    padding: 20px;
-    display: none;
-    animation: fadeUp 0.4s ease;
-  }
-
-  .invention-card.show { display: block; }
-
-  .inv-badge {
-    display: inline-block;
-    background: rgba(56, 229, 157, 0.2);
-    color: var(--success);
-    font-size: 11px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    padding: 4px 10px;
-    border-radius: 999px;
-    margin-bottom: 8px;
-  }
-
-  .inv-name {
-    margin: 0 0 8px;
-    font-size: 20px;
-    color: #fff;
-  }
-
-  .formula-box {
-    background: rgba(0, 0, 0, 0.35);
-    border: 1px solid rgba(255,255,255,0.1);
-    border-radius: 10px;
-    padding: 12px 14px;
-    margin-top: 12px;
-    font-family: var(--mono);
-    font-size: 14px;
-    color: var(--gold);
-    overflow-x: auto;
-  }
-
-  .formula-read {
-    font-family: var(--sans);
-    font-size: 13px;
-    color: #c9d6f5;
-    margin-top: 8px;
-  }
-
-  .stage-footer {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding-top: 10px;
-    border-top: 1px solid var(--border);
-    margin-top: auto;
-  }
-
-  /* Visual Set Bubbles */
-  .set-bubble {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    padding: 8px 14px;
-    border-radius: 999px;
-    border: 2px solid var(--accent);
-    background: rgba(77, 225, 255, 0.08);
-    font-family: var(--mono);
-    font-size: 14px;
-    transition: all 0.25s;
-    user-select: none;
-  }
-
-  .set-bubble.violet {
-    border-color: var(--accent-2);
-    background: rgba(169, 112, 255, 0.1);
-  }
-
-  .set-bubble.gold {
-    border-color: var(--gold);
-    background: rgba(255, 209, 102, 0.1);
-  }
-
-  .void-circle {
-    width: 180px;
-    height: 180px;
-    border-radius: 50%;
-    border: 2px dashed #394875;
-    margin: 16px auto;
-    display: grid;
-    place-items: center;
-    cursor: pointer;
-    transition: all 0.4s;
-    position: relative;
-  }
-
-  .void-circle:hover {
-    border-color: var(--accent);
-    box-shadow: 0 0 35px rgba(77, 225, 255, 0.15);
-    transform: scale(1.03);
-  }
-
-  .void-circle.manifested {
-    border-style: solid;
-    border-color: var(--accent);
-    background: radial-gradient(circle, rgba(77,225,255,0.12), transparent 70%);
-    box-shadow: 0 0 40px rgba(77, 225, 255, 0.25);
-  }
-
-  /* Sandbox Inventory */
-  .inv-grid {
+  .row {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
-    margin: 12px 0;
+    gap: 8px;
+    align-items: center;
   }
 
-  .set-chip {
-    background: var(--panel-2);
-    border: 1px solid var(--border);
-    padding: 8px 12px;
-    border-radius: 10px;
-    cursor: pointer;
-    font-family: var(--mono);
-    font-size: 13px;
+  .stack {
     display: flex;
     flex-direction: column;
-    gap: 3px;
-    transition: all 0.15s;
+    gap: 10px;
   }
 
-  .set-chip:hover { border-color: var(--accent); }
-  .set-chip.selected {
-    border-color: var(--gold);
-    background: rgba(255, 209, 102, 0.14);
-    box-shadow: 0 0 12px rgba(255, 209, 102, 0.2);
+  button {
+    background: #ffffff;
+    border: 1px solid #000000;
+    padding: 6px 12px;
+    cursor: pointer;
+    text-align: left;
   }
 
-  .chip-alias {
-    font-family: var(--sans);
-    font-size: 11px;
-    color: var(--accent);
-    font-weight: 600;
+  button:disabled {
+    border-style: dashed;
+    cursor: default;
   }
 
-  /* Animations */
-  @keyframes shake {
-    0%, 100% { transform: translateX(0); }
-    25% { transform: translateX(-6px); }
-    75% { transform: translateX(6px); }
-  }
-  @keyframes fadeUp {
-    from { opacity: 0; transform: translateY(8px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-  @keyframes pulseRed {
-    0%, 100% { box-shadow: 0 0 0 rgba(255,92,124,0); }
-    50% { box-shadow: 0 0 28px rgba(255,92,124,0.45); }
-  }
-  .paradox-active {
-    animation: pulseRed 0.9s infinite;
-    border-color: var(--danger) !important;
+  button.selected {
+    border-width: 2px;
+    padding: 5px 11px;
   }
 
-  .pill-tag {
-    display: inline-block;
-    padding: 2px 8px;
-    border-radius: 6px;
-    font-size: 12px;
-    background: rgba(255,255,255,0.08);
-    font-family: var(--mono);
+  .choice {
+    width: 100%;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .divider {
+    border-top: 1px solid #000000;
+    padding-top: 12px;
+  }
+
+  .formula {
+    border: 1px solid #000000;
+    padding: 10px 12px;
+    white-space: pre-wrap;
   }
 </style>
 </head>
 <body>
-
-<header>
-  <div class="brand">
-    <div class="brand-orb">∅</div>
-    <div>
-      <h1>Hiçlikten Evren Kurmak</h1>
-      <p>Ezbersiz, sıfırdan mantıkla Kümeler Kuramı (ZF) keşfi</p>
-    </div>
+  <div class="bar">
+    <button type="button" id="prevBtn">Önceki</button>
+    <button type="button" id="nextBtn">Sonraki</button>
+    <span class="bar-step" id="stepInfo">1 / 9</span>
   </div>
-  <div class="progress-pill">
-    <span id="progress-text">0 / 9 İcat</span>
-    <div class="progress-bar-bg">
-      <div class="progress-bar-fill" id="progress-bar"></div>
-    </div>
-  </div>
-</header>
-
-<div class="layout">
-  <aside>
-    <div class="nav-title">Evrenin İnşası</div>
-    <div id="chapter-list"></div>
-  </aside>
-
   <main id="stage"></main>
-</div>
 
 <script>
-// =========================================================
-// CORE SET ENGINE (Hereditarily Finite Sets via Canonical Strings)
-// =========================================================
 const SetEngine = {
-  // Represent set as { canonical: "{}", children: SetNode[] }
   empty() {
-    return { canonical: "{}", children: [] };
+    return { canonical: '{}', children: [] };
   },
   fromChildren(nodes) {
-    // Deduplicate by canonical string and sort
     const map = new Map();
     for (const n of nodes) map.set(n.canonical, n);
     const sorted = Array.from(map.values()).sort((a, b) => {
       if (a.canonical.length !== b.canonical.length) return a.canonical.length - b.canonical.length;
       return a.canonical.localeCompare(b.canonical);
     });
-    const canonical = "{" + sorted.map(c => c.canonical).join(",") + "}";
-    return { canonical, children: sorted };
+    return {
+      canonical: '{' + sorted.map(c => c.canonical).join(',') + '}',
+      children: sorted
+    };
   },
   pair(a, b) {
     return this.fromChildren([a, b]);
   },
   union(a) {
     let all = [];
-    for (const child of a.children) {
-      all = all.concat(child.children);
-    }
+    for (const child of a.children) all = all.concat(child.children);
     return this.fromChildren(all);
   },
   successor(a) {
     return this.fromChildren([...a.children, a]);
   },
   powerSet(a) {
-    // Generate all 2^n subsets
     const elems = a.children;
     const result = [];
     const total = 1 << elems.length;
@@ -627,18 +168,6 @@ const SetEngine = {
   isSubset(a, b) {
     return a.children.every(c => b.children.some(d => d.canonical === c.canonical));
   },
-  // Friendly Von Neumann number & pretty formatting
-  pretty(node, depth = 0) {
-    if (node.canonical === "{}") return "∅";
-    // Check if Von Neumann ordinal 0..8
-    const ord = this.detectOrdinal(node);
-    if (ord !== null && depth > 0) return String(ord);
-    if (node.canonical.length > 45 && depth === 0) {
-      // Compact display for huge sets
-      return "{" + node.children.map(c => this.pretty(c, depth + 1)).join(", ") + "}";
-    }
-    return "{" + node.children.map(c => this.pretty(c, depth + 1)).join(", ") + "}";
-  },
   detectOrdinal(node) {
     let cur = this.empty();
     for (let i = 0; i <= 10; i++) {
@@ -646,756 +175,511 @@ const SetEngine = {
       cur = this.successor(cur);
     }
     return null;
+  },
+  pretty(node, depth = 0) {
+    if (node.canonical === '{}') return '∅';
+    const ord = this.detectOrdinal(node);
+    if (ord !== null && depth > 0) return String(ord);
+    return '{' + node.children.map(c => this.pretty(c, depth + 1)).join(', ') + '}';
   }
 };
 
-// =========================================================
-// APPLICATION STATE
-// =========================================================
 const state = {
-  currentChapter: 0,
-  unlocked: new Set(), // chapter indices solved
-  // Interactive mini-states per chapter
+  chapter: 0,
+  unlocked: new Set(),
+  feedback: {},
   ch0Done: false,
-  ch1ColorA: "Kırmızı Kutu",
-  ch1ColorB: "Mavi Kutu",
-  ch1ItemsA: ["∅"],
-  ch1ItemsB: ["∅"],
+  ch1A: ['∅'],
+  ch1B: ['∅'],
   ch2Step: 0,
-  ch2ParadoxTriggered: false,
-  ch3Inventory: [], // initialized on demand
-  ch3Selected: [],
+  ch3Inv: [],
+  ch3Sel: [],
   ch4Toggles: [false, false, false],
   ch4Found: new Set(),
   ch5Count: 0,
-  ch6Mode: "grounded", // grounded | cyclic
-  ch6ZoomDepth: 0,
-  ch7Outputs: [],
-  ch8Type: "shoes",
-  // Sandbox
-  sandboxSets: [],
-  sandboxSelected: []
+  ch6Mode: 'grounded',
+  ch6Depth: 0,
+  ch7Out: [],
+  ch8Type: 'shoes',
+  sbSets: [],
+  sbSel: []
 };
 
-// Initialize Chapter 3 workbench sets
 function resetCh3() {
-  const e = SetEngine.empty();
-  state.ch3Inventory = [e];
-  state.ch3Selected = [];
+  state.ch3Inv = [SetEngine.empty()];
+  state.ch3Sel = [];
 }
-resetCh3();
 
-// Initialize Sandbox sets
 function resetSandbox() {
   const zero = SetEngine.empty();
-  const one = SetEngine.successor(zero);
-  state.sandboxSets = [zero, one];
-  state.sandboxSelected = [];
+  state.sbSets = [zero, SetEngine.successor(zero)];
+  state.sbSel = [];
 }
+
+resetCh3();
 resetSandbox();
 
-// =========================================================
-// CHAPTER DEFINITIONS
-// =========================================================
 const chapters = [
   {
-    id: 0,
-    navTitle: "0. Hiçlikten Başla",
-    tag: "Bölüm 0 • Başlangıç",
-    title: "Evrende Hiçbir Şey Yokken İlk Nesneyi Nasıl Yaratırsın?",
-    story: "Şu an elimizde ne sayılar var, ne noktalar, ne de kelimeler. Tamamen mutlak bir boşluktayız. İlk sorumuz şu: <strong>Hiçbir şey olmadan, 'hiçbir şey içermeyen bir sınır' (bir boş kutu) var olabilir mi?</strong>",
+    title: '0. Hiçlikten Başla',
+    question: 'Evrende hiçbir şey yokken ilk nesneyi nasıl yaratırsın?',
+    story: 'Şu an elimizde ne sayı var ne de nesne. Hiçbir şey içermeyen bir sınır (boş kutu) var olabilir mi?',
     renderLab: () => `
-      <div class="lab-label"><span>Deney 0: İlk Sınırı Çiz</span><span>Varlık Sayısı: ${state.ch0Done ? 1 : 0}</span></div>
-      <div style="text-align:center; padding: 10px 0;">
-        <div class="void-circle ${state.ch0Done ? 'manifested' : ''}" id="ch0-void" onclick="actCh0()">
-          ${state.ch0Done
-            ? `<div style="text-align:center"><div style="font-size:38px;color:var(--accent);font-family:var(--mono)">∅</div><div style="font-size:12px;color:var(--muted)">{ } • İçi bomboş bir sınır</div></div>`
-            : `<div style="color:var(--muted);font-size:13px;padding:18px;">Buraya tıkla ve<br>hiçliğin etrafına<br>ilk sınırı çiz</div>`
-          }
+      <div class="stack">
+        <div>Varlık sayısı: ${state.ch0Done ? 1 : 0}</div>
+        <div class="row">
+          <button type="button" onclick="state.ch0Done = true; render();">
+            ${state.ch0Done ? '∅ (İçi boş sınır oluşturuldu)' : 'Hiçliğin etrafına ilk sınırı çiz'}
+          </button>
         </div>
-        <p style="font-size:13.5px; color:var(--muted); max-width:520px; margin: 10px auto 0;">
-          ${state.ch0Done
-            ? "Harika! Elimizde artık <strong>bir şey</strong> var: İçinde hiçbir şey bulunmayan bir küme. Bir bakıma <strong>0</strong> sayısının ham maddesini elde ettin."
-            : "Henüz hiçbir kuralımız yok. Sadece tek bir şeyin varlığına izin vererek başlayacağız."}
-        </p>
+        ${state.ch0Done ? '<p>Artık içinde hiçbir şey bulunmayan bir küme var: ∅ = { }.</p>' : ''}
       </div>
     `,
-    renderDecision: () => state.ch0Done ? `
-      <div style="font-size:14px; color:var(--muted); margin-bottom:8px;">Bu ilk adımı evrenin temel kuralı olarak mühürleyelim mi?</div>
-      <button class="btn btn-primary" onclick="unlockChapter(0)">Evet, 'Hiçlikten oluşan bir küme vardır' kuralını kabul et</button>
-    ` : `<div style="font-size:13px;color:var(--muted)">Önce yukarıdaki boşluk dairesine tıkla.</div>`,
+    renderDecision: () => state.ch0Done
+      ? '<button type="button" onclick="unlock(0)">Bu kuralı kabul et: Hiçlikten oluşan bir küme vardır</button>'
+      : '<p>Önce yukarıdaki butona tıklayın.</p>',
     invention: {
-      name: "Boş Küme Aksiyomu",
-      summary: "Hiçbir elemanı olmayan bir küme vardır. Tüm matematiksel evren (hatta tüm sayılar!) bu tek boş kutunun farklı biçimlerde paketlenmesiyle inşa edilebilir.",
-      formula: "∃A ∀x (x ∉ A)",
-      reading: "Okunuşu: En az bir A kümesi vardır ki, hiçbir x onun elemanı değildir. (Bu kümeye ∅ veya { } deriz.)"
+      name: 'Boş Küme Aksiyomu',
+      summary: 'Hiçbir elemanı olmayan bir küme vardır. Tüm matematiksel yapılar bu boş kümeden inşa edilebilir.',
+      formula: '∃A ∀x (x ∉ A)',
+      reading: 'En az bir A kümesi vardır ki hiçbir x onun elemanı değildir.'
     }
   },
-
   {
-    id: 1,
-    navTitle: "1. Kimlik Krizi",
-    tag: "Bölüm 1 • Kimlik",
-    title: "İki Küme Ne Zaman 'Aynı' Sayılır?",
-    story: "Artık kutularımız (kümelerimiz) var. Diyelim ki elinde biri kırmızı, biri mavi iki kutu var. İkisinin de içinde yalnızca <strong>∅</strong> bulunuyor. Ya da bir kutuya aynı şeyi yanlışlıkla iki kez yazdık: <strong>{∅, ∅}</strong>. Bunlar farklı şeyler midir, yoksa aynı şey midir?",
+    title: '1. Kimlik',
+    question: 'İki küme ne zaman aynı sayılır?',
+    story: 'İçinde aynı elemanlar bulunan iki farklı kutu (veya tekrarlı yazım {∅, ∅}) aynı küme midir?',
     renderLab: () => {
-      const sameContents = state.ch1ItemsA.slice().sort().join(",") === state.ch1ItemsB.slice().sort().join(",");
+      const same = state.ch1A.slice().sort().join(',') === state.ch1B.slice().sort().join(',');
       return `
-      <div class="lab-label"><span>Deney 1: Kutuları Karşılaştır</span><span>Durum: ${sameContents ? "İçerikler Birebir Aynı" : "İçerikler Farklı"}</span></div>
-      <div style="display:flex; flex-wrap:wrap; gap:20px; align-items:center; justify-content:center; padding:10px 0;">
-        <div style="background:rgba(255,92,124,0.08); border:2px solid #ff5c7c; border-radius:14px; padding:16px; min-width:190px; text-align:center;">
-          <div style="font-size:12px; color:#ff9eb0; margin-bottom:6px;">${state.ch1ColorA} (Kutu A)</div>
-          <div style="font-family:var(--mono); font-size:18px;">{ ${state.ch1ItemsA.join(", ")} }</div>
-          <div style="margin-top:10px; display:flex; gap:6px; justify-content:center;">
-            <button class="btn" style="padding:4px 8px;font-size:12px;" onclick="toggleCh1Item('A', '★')">★ Ekle/Çıkar</button>
+        <div class="stack">
+          <div class="row">
+            <div class="box">A = { ${state.ch1A.join(', ')} }</div>
+            <div>${same ? '=' : '≠'}</div>
+            <div class="box">B = { ${state.ch1B.join(', ')} }</div>
+          </div>
+          <div class="row">
+            <button type="button" onclick="toggleCh1('A')">A kutusuna a ekle / çıkar</button>
+            <button type="button" onclick="toggleCh1('B')">B kutusuna a ekle / çıkar</button>
           </div>
         </div>
-
-        <div style="font-size:26px; font-weight:700; color:${sameContents ? 'var(--success)' : 'var(--muted)'}">
-          ${sameContents ? "=" : "≠"}
-        </div>
-
-        <div style="background:rgba(77,225,255,0.08); border:2px solid #4de1ff; border-radius:14px; padding:16px; min-width:190px; text-align:center;">
-          <div style="font-size:12px; color:#9ceeff; margin-bottom:6px;">${state.ch1ColorB} (Kutu B)</div>
-          <div style="font-family:var(--mono); font-size:18px;">{ ${state.ch1ItemsB.join(", ")} }</div>
-          <div style="margin-top:10px; display:flex; gap:6px; justify-content:center;">
-            <button class="btn" style="padding:4px 8px;font-size:12px;" onclick="toggleCh1Item('B', '★')">★ Ekle/Çıkar</button>
-          </div>
-        </div>
-      </div>
-      <p style="font-size:13px; color:var(--muted); text-align:center; margin:8px 0 0;">
-        Eğer kutunun dış rengi veya bir elemanı kaç kez yazdığımız önemli olsaydı, sonsuz tane farklı 'boş küme' olurdu ve 'A = B' diyemezdik!
-      </p>
       `;
     },
     renderDecision: () => `
-      <div style="font-size:14px; margin-bottom:10px; font-weight:600;">Evrenin kimlik kuralını nasıl tanımlayalım?</div>
-      <div class="decision-grid">
-        <button class="choice-card" onclick="answerCh1(this, false)">
-          <span class="choice-title">Kutunun şekli ve sırası önemlidir</span>
-          <span class="choice-desc">{∅, ★} ile {★, ∅} farklı kümelerdir; kutunun rengi de kimliği değiştirir.</span>
+      <div class="stack">
+        <p>Kimlik kuralını seçin:</p>
+        <button type="button" class="choice" onclick="answer(1, false, 'Sıra veya dış görünüş önemli olsaydı {a, b} ≠ {b, a} olurdu.')">
+          <span>Kutunun şekli ve sırası önemlidir.</span>
+          <span>{∅, a} ile {a, ∅} farklı kümelerdir.</span>
         </button>
-        <button class="choice-card" onclick="answerCh1(this, true)">
-          <span class="choice-title">Bir kümeyi yalnızca içindeki elemanlar belirler</span>
-          <span class="choice-desc">Aynı elemanlara sahip iki küme (sırası ve dış görünüşü ne olursa olsun) aynı kümedir.</span>
+        <button type="button" class="choice" onclick="answer(1, true, 'Doğru. Kümeyi yalnızca içindeki elemanlar belirler.')">
+          <span>Bir kümeyi yalnızca içindeki elemanlar belirler.</span>
+          <span>Aynı elemanlara sahip kümeler aynı kümedir.</span>
         </button>
+        ${fb(1)}
       </div>
-      <div class="feedback" id="ch1-fb"></div>
     `,
     invention: {
-      name: "Kaplamsallık (Özdeşlik) Aksiyomu",
-      summary: "Bir küme sadece ve sadece elemanlarından ibarettir. Tekrarın ve sıranın önemi yoktur: {a, a, b} = {b, a}.",
-      formula: "∀A ∀B ( ∀x (x ∈ A ↔ x ∈ B) → A = B )",
-      reading: "Okunuşu: Her A ve B kümesi için; eğer her x, ancak ve ancak B'nin elemanıysa A'nın da elemanı oluyorsa, o zaman A ile B aynı kümedir."
+      name: 'Kaplamsallık Aksiyomu',
+      summary: 'Bir küme sadece elemanlarından ibarettir. Sıra ve tekrarın önemi yoktur: {a, a, b} = {b, a}.',
+      formula: '∀A ∀B ( ∀x (x ∈ A ↔ x ∈ B) → A = B )',
+      reading: 'Her A ve B için; aynı elemanlara sahiplerse A = B olur.'
     }
   },
-
   {
-    id: 2,
-    navTitle: "2. Büyük Tuzak (Paradoks!)",
-    tag: "Bölüm 2 • Evreni Kurtar",
-    title: "Aklımıza Gelen Her Kural Bir Küme Yaratabilir mi?",
-    story: "İnsanlığın ilk refleksi şudur: <em>'Bir özellik söyleyelim, o özelliği sağlayan her şeyi bir torbaya koyup küme yapalım!'</em> Buna <strong>Sınırsız Küme Kurma Makinesi</strong> diyelim. Bakalım bu makine evreni patlatıyor mu?",
+    title: '2. Paradoks',
+    question: 'Aklımıza gelen her kural bir küme yaratabilir mi?',
+    story: 'Bir özelliği sağlayan her şeyi tek torbada toplamak çelişkiye yol açar mı? Deneyin.',
     renderLab: () => `
-      <div class="lab-label"><span>Deney 2: Sınırsız Küme Makinesi</span><span>Durum: ${state.ch2ParadoxTriggered ? "MANTIK ÇÖKTÜ!" : "Çalışıyor"}</span></div>
-      <div style="padding:12px; border-radius:12px; border:1px solid var(--border); background:var(--panel-2);" class="${state.ch2ParadoxTriggered ? 'paradox-active' : ''}">
-        <div style="font-size:14px; margin-bottom:10px;">Makineye bir kural ver ve <strong>R</strong> kümesini yarat:</div>
-        <div style="display:flex; flex-wrap:wrap; gap:10px;">
-          <button class="btn" onclick="testNaiveRule('safe')">Kural 1: "Hiç elemanı olmayanlar"</button>
-          <button class="btn btn-danger" onclick="testNaiveRule('russell')">Kural 2 (Tuzak!): "Kendi kendisinin elemanı OLMAYAN tüm kümeler" (x ∉ x)</button>
+      <div class="stack">
+        <div class="row">
+          <button type="button" onclick="state.ch2Step = 1; render();">Kural 1: Hiç elemanı olmayanlar</button>
+          <button type="button" onclick="state.ch2Step = 2; render();">Kural 2: Kendi kendisinin elemanı olmayanlar (x ∉ x)</button>
         </div>
-        <div id="ch2-sim" style="margin-top:14px; font-size:14px; color:#d6e0fa;">
-          ${state.ch2Step === 0 ? "Bir kural seçerek makineyi test et." : ""}
-          ${state.ch2Step === 1 ? "✅ Bu masum görünüyor. Peki ya Kural 2'yi denersen?" : ""}
-          ${state.ch2Step === 2 ? `
-            <div style="color:#ffb3c2;">
-              <strong>🔥 PARADOKS TESPİT EDİLDİ (Russell Paradoksu):</strong><br>
-              Şimdi soruyu sor: Yeni yarattığımız <strong>R</strong> kümesi kendi içinde mi?<br>
-              • Eğer <strong>R ∈ R</strong> ise (kendi içindeyse) → Kurala uymaz, o zaman <strong>R ∉ R</strong> olmalı!<br>
-              • Eğer <strong>R ∉ R</strong> ise (kendi içinde değilse) → Kurala tam uyar, o zaman <strong>R ∈ R</strong> olmalı!<br>
-              <em>Doğruysa yanlış, yanlışsa doğru! Evrenin mantığı çöktü.</em>
-            </div>
-          ` : ""}
-        </div>
+        ${state.ch2Step === 1 ? '<p>Bu kural sorunsuz görünüyor. Kural 2\'yi deneyin.</p>' : ''}
+        ${state.ch2Step === 2 ? `
+          <div class="box">
+            <p>Russell Paradoksu: Oluşan R kümesi kendi içinde mi?</p>
+            <p>R ∈ R ise kurala uymaz, yani R ∉ R olmalı.</p>
+            <p>R ∉ R ise kurala uyar, yani R ∈ R olmalı.</p>
+            <p>Çelişki doğdu.</p>
+          </div>
+        ` : ''}
       </div>
     `,
-    renderDecision: () => state.ch2ParadoxTriggered ? `
-      <div style="font-size:14px; margin-bottom:10px; font-weight:600;">Makineyi nasıl sınırlandırırsak bu patlamayı önleriz?</div>
-      <div class="decision-grid">
-        <button class="choice-card" onclick="answerCh2(this, false)">
-          <span class="choice-title">Küme kavramını tamamen yasaklayalım</span>
-          <span class="choice-desc">Kural yazmayı bırakırsak paradoks olmaz ama matematik de yapamayız.</span>
+    renderDecision: () => state.ch2Step === 2 ? `
+      <div class="stack">
+        <p>Bu çelişkiyi nasıl önleriz?</p>
+        <button type="button" class="choice" onclick="answer(2, false, 'Kural yazmayı tamamen bırakırsak matematik yapılamaz.')">
+          <span>Küme kavramını tamamen yasaklayalım.</span>
         </button>
-        <button class="choice-card" onclick="answerCh2(this, true)">
-          <span class="choice-title">Sadece ZATEN VAR OLAN bir kümeden eleman ayıklayalım</span>
-          <span class="choice-desc">"Evrendeki her şey" diyemeyiz! Önce elde bir A kümesi olmalı, kural sadece A'nın içinden süzgeç görevi görmeli: {x ∈ A | kural(x)}.</span>
+        <button type="button" class="choice" onclick="answer(2, true, 'Doğru. Ayıklama yalnızca var olan bir küme içinde yapılır.')">
+          <span>Sadece zaten var olan bir kümeden eleman ayıklayalım: {x ∈ A | kural(x)}.</span>
         </button>
+        ${fb(2)}
       </div>
-      <div class="feedback" id="ch2-fb"></div>
-    ` : `<div style="font-size:13px;color:var(--muted)">Önce yukarıdaki kırmızı butonla makineyi çökertmeyi dene!</div>`,
+    ` : '<p>Önce Kural 2\'yi test edin.</p>',
     invention: {
-      name: "Ayırma Aksiyom Şeması (Specification)",
-      summary: "Sıfırdan 'her şeyi' toplayan bir küme yaratamayız. Bir kural ancak mevcut bir A kümesinin içinden eleman ayıklayarak yeni bir alt küme oluşturabilir. Böylece R kümesini A'nın içinden seçtiğimizde R ∉ A sonucu çıkar ve hiçbir çelişki doğmaz!",
-      formula: "∀A ∃B ∀x ( x ∈ B ↔ (x ∈ A ∧ φ(x)) )",
-      reading: "Okunuşu: Var olan her A kümesi ve her mantıksal φ(x) koşulu için; yalnızca A'nın içinden φ(x) koşulunu sağlayan x'leri içeren bir B alt kümesi vardır."
+      name: 'Ayırma Aksiyom Şeması',
+      summary: 'Sıfırdan her şeyi toplayan bir küme kurulamaz. Bir kural yalnızca mevcut bir A kümesinden alt küme ayıklar.',
+      formula: '∀A ∃B ∀x ( x ∈ B ↔ (x ∈ A ∧ φ(x)) )',
+      reading: 'Var olan her A kümesi ve φ(x) koşulu için, koşulu sağlayan x\'lerden oluşan bir B alt kümesi vardır.'
     }
   },
-
   {
-    id: 3,
-    navTitle: "3. Sayıları Yaratmak",
-    tag: "Bölüm 3 • Büyüme Motoru",
-    title: "Elindeki Tek Boş Kutuyla Sayıları Nasıl İnşa Edersin?",
-    story: "Dikkat et! Elimizde şu ana kadar sadece <strong>∅</strong> var. 'Ayırma' kuralı kümeleri sadece küçültür, büyütemez! Yeni ve daha kalabalık kümeler yapabilmek için iki araç icat etmeliyiz: <strong>(1) İki şeyi tek kutuda bir araya getiren Çiftleme</strong> ve <strong>(2) İç içe kutuların paketini açan Birleşim</strong>.",
+    title: '3. Sayıları Yaratmak',
+    question: 'Tek boş kutuyla sayıları nasıl inşa edersin?',
+    story: 'Ayırma kümeyi küçültür. Büyütmek için Çiftleme {A, B} ve Birleşim (⋃A) gerekir. 0, 1 ve 2\'yi üretin.',
     renderLab: () => {
-      const has1 = state.ch3Inventory.some(s => SetEngine.detectOrdinal(s) === 1);
-      const has2 = state.ch3Inventory.some(s => SetEngine.detectOrdinal(s) === 2);
-      const has3 = state.ch3Inventory.some(s => SetEngine.detectOrdinal(s) === 3);
+      const has1 = state.ch3Inv.some(s => SetEngine.detectOrdinal(s) === 1);
+      const has2 = state.ch3Inv.some(s => SetEngine.detectOrdinal(s) === 2);
+      const has3 = state.ch3Inv.some(s => SetEngine.detectOrdinal(s) === 3);
       return `
-      <div class="lab-label"><span>Deney 3: İlk Sayıları İnşa Et</span><span>Hedef: 1, 2 ve 3 sayılarını üret</span></div>
-      <div style="font-size:13px; color:var(--muted); margin-bottom:8px;">
-        <strong>Envanterin</strong> (Seçmek için tıkla — en fazla 2 küme seçebilirsin):
-      </div>
-      <div class="inv-grid">
-        ${state.ch3Inventory.map((s, idx) => {
-          const isSel = state.ch3Selected.includes(idx);
-          const ord = SetEngine.detectOrdinal(s);
-          return `
-            <div class="set-chip ${isSel ? 'selected' : ''}" onclick="toggleCh3Select(${idx})">
-              <span class="chip-alias">${ord !== null ? `Sayı ${ord}` : 'Özel Küme'}</span>
-              <span>${SetEngine.pretty(s)}</span>
-            </div>
-          `;
-        }).join("")}
-      </div>
-
-      <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:14px;">
-        <button class="btn btn-primary" onclick="doCh3Pair()" ${state.ch3Selected.length < 1 || state.ch3Selected.length > 2 ? 'disabled' : ''}>
-          📦 Çiftle {A, B} ${state.ch3Selected.length === 1 ? '(Tekini paketle {A})' : ''}
-        </button>
-        <button class="btn" onclick="doCh3Union()" ${state.ch3Selected.length !== 1 ? 'disabled' : ''}>
-          🔓 Paket Aç / Birleştir (⋃A)
-        </button>
-        <button class="btn" onclick="resetCh3(); render();">↺ Sıfırla</button>
-      </div>
-
-      <div style="margin-top:14px; font-size:13px; color:#d6e0fa; background:rgba(255,255,255,0.03); padding:10px 14px; border-radius:10px;">
-        <strong>İpucu (Von Neumann Sayıları):</strong><br>
-        • <code>0 = ∅</code> (0 elemanlı)<br>
-        • <code>1 = {0} = {∅}</code> → <strong>∅</strong>'i seç ve "Çiftle"ye bas! ${has1 ? '✅ Üretildi!' : ''}<br>
-        • <code>2 = {0, 1} = {∅, {∅}}</code> → <strong>0</strong> ve <strong>1</strong>'i seçip "Çiftle"ye bas! ${has2 ? '✅ Üretildi!' : ''}<br>
-        • <code>3 = {0, 1, 2}</code> → Önce <strong>2</strong>'yi paketle <code>{2}</code>, sonra <strong>{2}</strong> ile <strong>2</strong>'yi çiftle <code>{{2}, 2}</code>... ardından "Birleştir (⋃)" ile içini dök! ${has3 ? '✅ Üretildi!' : ''}
-      </div>
-      `;
-    },
-    renderDecision: () => {
-      const has2 = state.ch3Inventory.some(s => SetEngine.detectOrdinal(s) === 2);
-      return has2 ? `
-        <div style="font-size:14px; color:var(--success); margin-bottom:8px;">Mantığı kaptın! Artık sadece boşluktan sonlu sayıları üretebiliyoruz.</div>
-        <button class="btn btn-primary" onclick="unlockChapter(3)">Çiftleme ve Birleşim Kurallarını Mühürle</button>
-      ` : `<div style="font-size:13px; color:var(--muted);">Devam etmek için yukarıdaki araçlarla en azından <strong>Sayı 2 = {∅, {∅}}</strong> kümesini üret.</div>`;
-    },
-    invention: {
-      name: "Çiftleme Aksiyomu ve Birleşim Aksiyomu",
-      summary: "İki farklı veya aynı kümeyi tek çatı altında toplayarak {A, B} kümesini kurabilir (Çiftleme) ve bir kümenin içindeki alt kutuların duvarlarını eritip elemanları tek katmanda toplayabiliriz (Birleşim). Bu ikisi birleştiğinde x ∪ {x} işlemini, yani sayma sayılarının '+1' motorunu verir!",
-      formula: "Çiftleme: ∀A ∀B ∃C ∀x (x ∈ C ↔ x=A ∨ x=B)\nBirleşim: ∀F ∃A ∀x (x ∈ A ↔ ∃B (B ∈ F ∧ x ∈ B))",
-      reading: "Okunuşu: Her A ve B için yalnızca onları içeren C vardır. Ve her F küme ailesi için, o ailedeki kümelerin tüm elemanlarını toplayan A birleşim kümesi vardır."
-    }
-  },
-
-  {
-    id: 4,
-    navTitle: "4. Olasılıklar Evreni",
-    tag: "Bölüm 4 • Büyüklük Sıçraması",
-    title: "Bir Kümeden Çıkabilecek TÜM Olasılıkları Toplayabilir miyiz?",
-    story: "Elimizde 3 elemanlı bir küme olsun: <strong>A = {★, ▲, ●}</strong>. Her eleman için önümüzde bir düğme var: 'Al' veya 'Alma'. Tüm mümkün alt kümeleri (olasılıkları) tek bir yeni kümenin içine toplamak istiyoruz. Bunu mevcut kurallarla tek seferde yapabilir miyiz?",
-    renderLab: () => {
-      const items = ["★", "▲", "●"];
-      const currentSub = items.filter((_, i) => state.ch4Toggles[i]);
-      const subStr = currentSub.length === 0 ? "∅" : "{" + currentSub.join(", ") + "}";
-      state.ch4Found.add(subStr);
-      return `
-      <div class="lab-label"><span>Deney 4: Alt Küme Anahtarları</span><span>Keşfedilen Olasılık: ${state.ch4Found.size} / 8</span></div>
-      <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin-bottom:14px;">
-        ${items.map((item, i) => `
-          <button class="btn ${state.ch4Toggles[i] ? 'btn-primary' : ''}" onclick="state.ch4Toggles[${i}] = !state.ch4Toggles[${i}]; render();">
-            ${item} : ${state.ch4Toggles[i] ? "İÇERDE (1)" : "DIŞARDA (0)"}
-          </button>
-        `).join("")}
-      </div>
-      <div style="text-align:center; margin-bottom:14px;">
-        <span style="font-size:13px; color:var(--muted);">Şu anki alt küme:</span>
-        <span class="set-bubble gold" style="margin-left:8px;">${subStr}</span>
-      </div>
-      <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:center;">
-        ${Array.from(state.ch4Found).map(s => `<span class="pill-tag">${s}</span>`).join("")}
-      </div>
-      <p style="font-size:13px; color:var(--muted); text-align:center; margin-top:12px;">
-        3 eleman için 2³ = 8 alt küme çıkar. Yani yeni küme eskisinden <strong>kesinlikle daha büyüktür</strong>!
-      </p>
-      `;
-    },
-    renderDecision: () => state.ch4Found.size >= 4 ? `
-      <div style="font-size:14px; margin-bottom:10px;">Elemanların açık/kapalı kombinasyonlarından oluşan bu "tüm alt kümeler" evrenini garanti altına alalım mı?</div>
-      <button class="btn btn-primary" onclick="unlockChapter(4)">Evet! Her A kümesinin tüm alt kümelerini toplayan küme vardır</button>
-    ` : `<div style="font-size:13px;color:var(--muted)">Yukarıdaki anahtarlara tıklayarak en az 4 farklı alt küme keşfet (${state.ch4Found.size}/4).</div>`,
-    invention: {
-      name: "Kuvvet Kümesi Aksiyomu (Power Set)",
-      summary: "Herhangi bir A kümesi verildiğinde, A'nın tüm alt kümelerini eleman olarak içeren P(A) kümesi vardır. Cantor'un ispatladığı gibi P(A) her zaman A'dan daha büyük bir boyuta (kardinaliteye) sahiptir; bu da sonradan farklı büyüklükte sonsuzluklara çıkmamızı sağlar!",
-      formula: "∀A ∃P ∀B ( B ∈ P ↔ ∀x (x ∈ B → x ∈ A) )",
-      reading: "Okunuşu: Her A kümesi için öyle bir P kümesi vardır ki; B'nin P elemanı olması, B'nin her elemanının A'nın da elemanı olması (yani B ⊆ A) ile eşdeğerdir."
-    }
-  },
-
-  {
-    id: 5,
-    navTitle: "5. Sonsuzluğa Sıçrama",
-    tag: "Bölüm 5 • Sınırı Aşmak",
-    title: "Sonlu Adımlarla Sonsuza Ulaşabilir misin?",
-    story: "Çiftleme ve Birleşim sayesinde 0, 1, 2, 3, 100, 1000000... istediğin <strong>herhangi bir</strong> doğal sayıyı üretebiliyorsun. Ama dur bir saniye: <strong>TÜM</strong> doğal sayıları tek bir kümenin (ℕ) içinde toplayabilir misin? Aşağıdaki butona basarak dene!",
-    renderLab: () => `
-      <div class="lab-label"><span>Deney 5: Sonlu Adım Sayacı</span><span>Üretilen En Büyük Sayı: ${state.ch5Count}</span></div>
-      <div style="text-align:center;">
-        <div style="font-family:var(--mono); font-size:16px; margin-bottom:12px; color:var(--accent);">
-          Küme = { ${Array.from({length: Math.min(state.ch5Count + 1, 8)}, (_, i) => i).join(", ")}${state.ch5Count >= 8 ? ", ..., " + state.ch5Count : ""} }
-        </div>
-        <button class="btn btn-primary" onclick="state.ch5Count++; render();">
-          +1 Üret (x ↦ x ∪ {x})
-        </button>
-        <div style="margin-top:14px;">
-          <div style="font-size:12px; color:var(--muted); margin-bottom:4px;">Sonsuza Ulaşma Oranı: %0.0000000...</div>
-          <div class="progress-bar-bg" style="width:100%; height:8px;">
-            <div class="progress-bar-fill" style="width: 1%;"></div>
+        <div class="stack">
+          <div>Envanter (en fazla 2 küme seçin):</div>
+          <div class="row">
+            ${state.ch3Inv.map((s, i) => {
+              const ord = SetEngine.detectOrdinal(s);
+              const label = ord !== null ? ` (${ord})` : '';
+              return `<button type="button" class="${state.ch3Sel.includes(i) ? 'selected' : ''}" onclick="toggleCh3(${i})">${SetEngine.pretty(s)}${label}</button>`;
+            }).join('')}
+          </div>
+          <div class="row">
+            <button type="button" onclick="ch3Pair()" ${state.ch3Sel.length < 1 || state.ch3Sel.length > 2 ? 'disabled' : ''}>Çiftle {A, B}</button>
+            <button type="button" onclick="ch3Union()" ${state.ch3Sel.length !== 1 ? 'disabled' : ''}>Birleştir (⋃A)</button>
+            <button type="button" onclick="resetCh3(); render();">Sıfırla</button>
+          </div>
+          <div class="divider">
+            <p>0 = ∅</p>
+            <p>1 = {∅} (0\'ı seçip Çiftle) ${has1 ? '- üretildi' : ''}</p>
+            <p>2 = {∅, {∅}} (0 ve 1\'i seçip Çiftle) ${has2 ? '- üretildi' : ''}</p>
+            <p>3 = {0, 1, 2} (2\'yi paketle, 2 ile çiftle, sonra Birleştir) ${has3 ? '- üretildi' : ''}</p>
           </div>
         </div>
-        <p style="font-size:13px; color:#ffb3c2; margin-top:12px;">
-          ${state.ch5Count >= 3
-            ? "Gördün mü? Kaç milyon yıl tıklarsan tıkla, elindeki küme hep SONLU kalacak! Önceki kuralların hiçbiri tek başına sonsuz bir küme yaratamaz."
-            : "Birkaç kez '+1 Üret' butonuna bas ve sonsuza yaklaşıp yaklaşamadığına bak."}
-        </p>
+      `;
+    },
+    renderDecision: () => state.ch3Inv.some(s => SetEngine.detectOrdinal(s) === 2)
+      ? '<button type="button" onclick="unlock(3)">Çiftleme ve Birleşim kurallarını kabul et</button>'
+      : '<p>Devam etmek için en az 2 = {∅, {∅}} kümesini üretin.</p>',
+    invention: {
+      name: 'Çiftleme ve Birleşim Aksiyomları',
+      summary: 'İki kümeyi tek kümede toplayabilir ({A, B}) ve iç içe kümelerin sınırlarını kaldırabiliriz (⋃A). Birlikte x ∪ {x} ardıl işlemini verir.',
+      formula: 'Çiftleme: ∀A ∀B ∃C ∀x (x ∈ C ↔ x=A ∨ x=B)\nBirleşim: ∀F ∃A ∀x (x ∈ A ↔ ∃B (B ∈ F ∧ x ∈ B))',
+      reading: 'Her A ve B için onları içeren C vardır. Her F ailesi için tüm iç elemanları toplayan A vardır.'
+    }
+  },
+  {
+    title: '4. Olasılıklar',
+    question: 'Bir kümenin tüm alt kümelerini tek kümede toplayabilir miyiz?',
+    story: 'A = {a, b, c} için her elemanı alıp almayacağınızı seçin. 3 eleman için 2³ = 8 alt küme oluşur.',
+    renderLab: () => {
+      const items = ['a', 'b', 'c'];
+      const sub = items.filter((_, i) => state.ch4Toggles[i]);
+      const subStr = sub.length ? '{' + sub.join(', ') + '}' : '∅';
+      state.ch4Found.add(subStr);
+      return `
+        <div class="stack">
+          <div class="row">
+            ${items.map((it, i) => `
+              <button type="button" class="${state.ch4Toggles[i] ? 'selected' : ''}" onclick="state.ch4Toggles[${i}] = !state.ch4Toggles[${i}]; render();">
+                ${it}: ${state.ch4Toggles[i] ? 'içerde' : 'dışarda'}
+              </button>
+            `).join('')}
+          </div>
+          <div>Şu anki alt küme: ${subStr}</div>
+          <div>Bulunanlar (${state.ch4Found.size} / 8): ${Array.from(state.ch4Found).join('  ')}</div>
+        </div>
+      `;
+    },
+    renderDecision: () => state.ch4Found.size >= 4
+      ? '<button type="button" onclick="unlock(4)">Kuvvet Kümesi kuralını kabul et</button>'
+      : `<p>En az 4 farklı alt küme oluşturun (${state.ch4Found.size} / 4).</p>`,
+    invention: {
+      name: 'Kuvvet Kümesi Aksiyomu',
+      summary: 'Her A kümesinin tüm alt kümelerini eleman olarak içeren P(A) kümesi vardır ve boyutu her zaman A\'dan büyüktür.',
+      formula: '∀A ∃P ∀B ( B ∈ P ↔ ∀x (x ∈ B → x ∈ A) )',
+      reading: 'Her A için; B\'nin P elemanı olması B ⊆ A olmasıyla eşdeğer olan bir P kümesi vardır.'
+    }
+  },
+  {
+    title: '5. Sonsuzluk',
+    question: 'Sonlu adımlarla sonsuza ulaşabilir misin?',
+    story: 'Her defasında +1 ekleyerek istediğiniz sonlu sayıyı üretebilirsiniz. Peki tüm doğal sayıları (ℕ) tek bir kümede toplayabilir misiniz?',
+    renderLab: () => `
+      <div class="stack">
+        <div>Küme = { ${Array.from({ length: Math.min(state.ch5Count + 1, 10) }, (_, i) => i).join(', ')}${state.ch5Count >= 10 ? ', ..., ' + state.ch5Count : ''} }</div>
+        <div class="row">
+          <button type="button" onclick="state.ch5Count++; render();">+1 Üret (x ↦ x ∪ {x})</button>
+        </div>
+        ${state.ch5Count >= 3 ? '<p>Kaç kez tıklanırsa tıklansın eldeki küme hep sonlu kalır.</p>' : ''}
       </div>
     `,
     renderDecision: () => state.ch5Count >= 3 ? `
-      <div style="font-size:14px; margin-bottom:10px; font-weight:600;">Sonlu adımlarla ulaşamıyorsak, ℕ kümesini nasıl var edeceğiz?</div>
-      <div class="decision-grid">
-        <button class="choice-card" onclick="answerCh5(this, false)">
-          <span class="choice-title">Daha hızlı bir bilgisayar bekleyelim</span>
-          <span class="choice-desc">Sonlu adımlar ne kadar hızlı olursa olsun hep sonlu bir yerde durur.</span>
+      <div class="stack">
+        <p>ℕ kümesini nasıl var ederiz?</p>
+        <button type="button" class="choice" onclick="answer(5, false, 'Sonlu adımlar ne kadar hızlı olursa olsun hep sonlu kalır.')">
+          <span>Daha hızlı işlem yaparak sonsuza ulaşalım.</span>
         </button>
-        <button class="choice-card" onclick="answerCh5(this, true)">
-          <span class="choice-title">Kendi kendini besleyen bir 'İndüktif Küme' var sayalım</span>
-          <span class="choice-desc">Öyle bir I kümesi vardır ki: ∅'i içerir ve içinde bulunan her x için ardılı olan x ∪ {x}'i de otomatik içerir!</span>
+        <button type="button" class="choice" onclick="answer(5, true, 'Doğru. Sonsuz bir kümenin varlığını kural olarak kabul ederiz.')">
+          <span>∅\'i içeren ve her x için x ∪ {x}\'i de içeren bir kümenin varlığını kabul edelim.</span>
         </button>
+        ${fb(5)}
       </div>
-      <div class="feedback" id="ch5-fb"></div>
-    ` : `<div style="font-size:13px;color:var(--muted)">Önce en az 3 kez '+1 Üret' butonuna tıkla.</div>`,
+    ` : '<p>Önce en az 3 kez +1 üretin.</p>',
     invention: {
-      name: "Sonsuzluk Aksiyomu",
-      summary: "Önceki kurallar sadece sonlu dünyayı kurabilir. Sonsuzluğu elde etmek için, 0'ı (∅) içeren ve içindeki her elemanın bir sonrakini de barındıran en az bir sonsuz kümenin varlığını kural olarak ilan ederiz. Bu kümenin en küçük alt indüktif kümesi Doğal Sayılar (ℕ) olur.",
-      formula: "∃I ( ∅ ∈ I ∧ ∀x (x ∈ I → (x ∪ {x}) ∈ I) )",
-      reading: "Okunuşu: En az bir I kümesi vardır ki; ∅ onun elemanıdır ve I'nın elemanı olan her x için, x ∪ {x} de I'nın elemanıdır."
+      name: 'Sonsuzluk Aksiyomu',
+      summary: 'Boş kümeyi içeren ve her elemanının ardılını da barındıran en az bir sonsuz küme vardır.',
+      formula: '∃I ( ∅ ∈ I ∧ ∀x (x ∈ I → (x ∪ {x}) ∈ I) )',
+      reading: 'En az bir I kümesi vardır ki ∅ ∈ I ve x ∈ I iken (x ∪ {x}) ∈ I olur.'
     }
   },
-
   {
-    id: 6,
-    navTitle: "6. Kendi Kuyruğunu Yiyen Yılan",
-    tag: "Bölüm 6 • Sağlam Zemin",
-    title: "Bir Küme Kendi Kendinin Elemanı Olabilir mi?",
-    story: "Biz tüm evreni <strong>hiçlikten (∅)</strong> yukarı doğru inşa etmek istedik. Peki ya biri çıkıp <em>'Öyle bir A kümesi olsun ki A = {A} olsun'</em> derse? Yani kutuyu açtığında içinde aynı kutunun kendisi çıksın! Bu mantıksal evrenimizin dibini delip sonsuz bir düşüşe yol açmaz mı?",
-    renderLab: () => `
-      <div class="lab-label"><span>Deney 6: Kutunun İçine Dal</span><span>Mod: ${state.ch6Mode === 'grounded' ? 'Zeminli Küme {{∅}}' : 'Döngüsel Küme A = {A}'}</span></div>
-      <div style="display:flex; gap:10px; justify-content:center; margin-bottom:14px;">
-        <button class="btn ${state.ch6Mode === 'grounded' ? 'btn-primary' : ''}" onclick="state.ch6Mode='grounded'; state.ch6ZoomDepth=0; render();">
-          Sağlam Küme: {{∅}}
-        </button>
-        <button class="btn ${state.ch6Mode === 'cyclic' ? 'btn-danger' : ''}" onclick="state.ch6Mode='cyclic'; state.ch6ZoomDepth=0; render();">
-          Yılan Küme: A = {A}
-        </button>
-      </div>
-      <div style="text-align:center; padding:14px; background:rgba(255,255,255,0.03); border-radius:12px;">
-        <div style="font-family:var(--mono); font-size:20px; color:${state.ch6Mode==='grounded' ? 'var(--accent)' : 'var(--danger)'}; margin-bottom:10px;">
-          ${getCh6View()}
-        </div>
-        <button class="btn" onclick="state.ch6ZoomDepth++; render();">🔍 Bir Kat Derine İn (Elemanını Aç)</button>
-        <p style="font-size:13px; color:var(--muted); margin-top:10px;">
-          ${state.ch6Mode === 'grounded'
-            ? (state.ch6ZoomDepth >= 2 ? "🎯 En dibe (∅) ulaştın! Sağlam bir temel var." : "Derine indikçe eninde sonunda hiçliğe (∅) varırsın.")
-            : "🌀 Sonsuz düşüş! Asla bir temele ulaşamıyorsun; bu küme hiçlikten inşa edilmemiş!"}
-        </p>
-      </div>
-    `,
-    renderDecision: () => `
-      <div style="font-size:14px; margin-bottom:10px; font-weight:600;">Kümelerin sonu olmayan döngülere girmesini nasıl engelleriz?</div>
-      <div class="decision-grid">
-        <button class="choice-card" onclick="answerCh6(this, false)">
-          <span class="choice-title">A = {A} gibi kümelere izin verelim, zararı yok</span>
-          <span class="choice-desc">Bu durumda hiçlikten inşa edilmemiş 'hayalet' kümeler evrene sızar ve tümevarım bozulur.</span>
-        </button>
-        <button class="choice-card" onclick="answerCh6(this, true)">
-          <span class="choice-title">Her küme mutlaka 'en alt tabakaya' değmeli</span>
-          <span class="choice-desc">Boş olmayan her A kümesinin, kendisiyle hiç ortak elemanı olmayan bir x elemanı bulunmalıdır (x ∩ A = ∅). Bu da A ∈ A'yı imkansız kılar!</span>
-        </button>
-      </div>
-      <div class="feedback" id="ch6-fb"></div>
-    `,
-    invention: {
-      name: "Temellendirme (Düzenlilik) Aksiyomu",
-      summary: "Boş olmayan her kümenin, kendisiyle ortak elemanı olmayan bir elemanı (en dip noktası) vardır. Eğer A = {A} olsaydı, A'nın tek elemanı A olurdu ve kesişimleri {A} ≠ ∅ çıkardı — yani yasaklanır! Böylece tüm kümeler en dibinde ∅'e dayanır.",
-      formula: "∀A ( A ≠ ∅ → ∃x (x ∈ A ∧ x ∩ A = ∅) )",
-      reading: "Okunuşu: Her A kümesi için; eğer A boş değilse, A'nın içinde bulunan ve A ile hiçbir ortak elemanı olmayan en az bir x elemanı vardır."
-    }
-  },
-
-  {
-    id: 7,
-    navTitle: "7. Dönüşüm Bandı",
-    tag: "Bölüm 7 • İleri İnşa",
-    title: "Bir Kümedeki Her Elemanı Bambaşka Bir Şeye Dönüştürürsek?",
-    story: "Elimizde Doğal Sayılar kümesi <strong>ℕ = {0, 1, 2, ...}</strong> var. Diyelim ki her sayıyı çok daha karmaşık bir kümeye çeviren bir kuralımız (fonksiyonumuz) var: <code>0 → ∅</code>, <code>1 → P(∅)</code>, <code>2 → P(P(∅))</code>... Çıkan bu yeni devasa sonuçları tek bir kümede toplayabilir miyiz? Unutma: 'Ayırma' kuralı sadece mevcut bir kümenin <em>içinden</em> seçer, dışarıdaki yeni sonuçları toplayamaz!",
-    renderLab: () => `
-      <div class="lab-label"><span>Deney 7: Kural Dönüşüm Bandı</span><span>Dönüştürülen: ${state.ch7Outputs.length}</span></div>
-      <div style="display:flex; align-items:center; justify-content:center; gap:14px; flex-wrap:wrap;">
-        <div style="padding:12px; border:1px solid var(--border); border-radius:10px; text-align:center;">
-          <div style="font-size:11px; color:var(--muted);">Giriş (ℕ)</div>
-          <div style="font-family:var(--mono); font-size:15px;">{0, 1, 2, 3, ...}</div>
-        </div>
-        <div style="font-size:20px;">➔</div>
-        <button class="btn btn-primary" onclick="runCh7Step()">⚙️ f(n) ile Dönüştür ve Topla</button>
-        <div style="font-size:20px;">➔</div>
-        <div style="padding:12px; border:1px solid var(--accent-2); border-radius:10px; min-width:190px; text-align:center; background:rgba(169,112,255,0.08);">
-          <div style="font-size:11px; color:#d0b3ff;">Yeni Çıkış Kümesi</div>
-          <div style="font-family:var(--mono); font-size:13px;">
-            { ${state.ch7Outputs.length ? state.ch7Outputs.join(", ") : "..."} }
+    title: '6. Temellendirme',
+    question: 'Bir küme kendi kendinin elemanı olabilir mi?',
+    story: 'A = {A} gibi kendi içine kapanan bir küme hiçlikten (∅) inşa edilemez. İki örneğin içine inerek karşılaştırın.',
+    renderLab: () => {
+      const view = state.ch6Mode === 'grounded'
+        ? (state.ch6Depth === 0 ? 'Seviye 0: { { ∅ } }' : state.ch6Depth === 1 ? 'Seviye 1: { ∅ }' : 'Seviye 2: ∅ (taban)')
+        : `Seviye ${state.ch6Depth}: A = { A }`;
+      return `
+        <div class="stack">
+          <div class="row">
+            <button type="button" class="${state.ch6Mode === 'grounded' ? 'selected' : ''}" onclick="state.ch6Mode = 'grounded'; state.ch6Depth = 0; render();">Zeminli: {{∅}}</button>
+            <button type="button" class="${state.ch6Mode === 'cyclic' ? 'selected' : ''}" onclick="state.ch6Mode = 'cyclic'; state.ch6Depth = 0; render();">Döngüsel: A = {A}</button>
+          </div>
+          <div class="box">${view}</div>
+          <div class="row">
+            <button type="button" onclick="state.ch6Depth++; render();">Bir kat derine in</button>
           </div>
         </div>
+      `;
+    },
+    renderDecision: () => `
+      <div class="stack">
+        <p>Sonsuz döngüleri nasıl engelleriz?</p>
+        <button type="button" class="choice" onclick="answer(6, false, 'Bu durumda temeli olmayan kümeler ortaya çıkar.')">
+          <span>A = {A} gibi kümelere izin verelim.</span>
+        </button>
+        <button type="button" class="choice" onclick="answer(6, true, 'Doğru. Her boş olmayan kümenin en dip elemanı olmalıdır.')">
+          <span>Boş olmayan her A kümesinin A ile ortak elemanı olmayan bir x elemanı vardır (x ∩ A = ∅).</span>
+        </button>
+        ${fb(6)}
       </div>
-      <p style="font-size:13px; color:var(--muted); text-align:center; margin-top:12px;">
-        Giriş elimizde bir küme ise (ℕ), çıkışları da meşru bir küme olmalıdır. Aksi halde büyük sonsuzluklar (ordinal sayılar) tıkanır!
-      </p>
     `,
-    renderDecision: () => state.ch7Outputs.length >= 2 ? `
-      <div style="font-size:14px; margin-bottom:10px;">Mevcut bir A kümesinin elemanlarını tek tek başka nesnelere dönüştüren her net kuralın sonuçlarını yeni bir küme sayalım mı?</div>
-      <button class="btn btn-primary" onclick="unlockChapter(7)">Evet! Bir kümenin kural altındaki görüntüsü de bir kümedir</button>
-    ` : `<div style="font-size:13px;color:var(--muted)">Önce dönüşüm bandını en az 2 kez çalıştır.</div>`,
     invention: {
-      name: "Yerine Koyma Aksiyom Şeması (Replacement)",
-      summary: "Bir A kümesinin her x elemanını benzersiz bir y elemanıyla eşleyen tanımlı bir kural varsa, tüm bu y çıktılarından oluşan bir B kümesi vardır. (İlginç Not: Bu kural aslında Boş Küme ile birlikte Ayırma Aksiyomu'nu da otomatik kapsar!)",
-      formula: "∀A [ (∀x ∈ A ∃!y φ(x,y)) → ∃B ∀y (y ∈ B ↔ ∃x ∈ A φ(x,y)) ]",
-      reading: "Okunuşu: Her A kümesi için; A'daki her x'i tek bir y'ye eşleyen bir φ kuralı varsa, o y'lerin tamamını toplayan bir B kümesi vardır."
+      name: 'Temellendirme Aksiyomu',
+      summary: 'Boş olmayan her kümenin kendisiyle kesişimi boş olan bir elemanı vardır. Bu da A ∈ A döngülerini engeller.',
+      formula: '∀A ( A ≠ ∅ → ∃x (x ∈ A ∧ x ∩ A = ∅) )',
+      reading: 'A boş değilse, A\'nın içinde x ∩ A = ∅ sağlayan bir x vardır.'
     }
   },
-
   {
-    id: 8,
-    navTitle: "8. Seçim & Özgür Evren",
-    tag: "Bölüm 8 • ZFC ve Özgür Laboratuvar",
-    title: "Sonsuz Tane Çoraptan Birer Tekini Seçebilir misin?",
-    story: "Buraya kadar <strong>ZF Kümeler Kuramı</strong>'nın tüm kurallarını sıfırdan icat ettin! Şimdi son büyük felsefi soruya geldik (Bertrand Russell'ın meşhur benzetmesi): <em>Sonsuz çift ayakkabın varsa, her çiftten birer tane seçmek kolaydır: 'Hep sol teki al!' Peki ya sonsuz çift <strong>çorabın</strong> varsa (sağı solu farksızsa)?</em>",
+    title: '7. Yerine Koyma',
+    question: 'Bir kümedeki her elemanı yeni bir nesneye dönüştürürsek?',
+    story: 'ℕ kümesinin her elemanını P^n(∅) gibi yeni bir kümeye dönüştürdüğümüzde sonuçlar da bir küme oluşturmalıdır.',
     renderLab: () => `
-      <div class="lab-label"><span>Bonus: Seçim İkilemi + Tam Evren Laboratuvarı</span><span></span></div>
-      <div style="display:flex; gap:10px; justify-content:center; margin-bottom:12px;">
-        <button class="btn ${state.ch8Type === 'shoes' ? 'btn-primary' : ''}" onclick="state.ch8Type='shoes'; render();">👞 Sonsuz Çift Ayakkabı</button>
-        <button class="btn ${state.ch8Type === 'socks' ? 'btn-primary' : ''}" onclick="state.ch8Type='socks'; render();">🧦 Sonsuz Çift Çorap</button>
-      </div>
-      <div style="text-align:center; padding:12px; background:rgba(255,255,255,0.03); border-radius:12px; margin-bottom:18px;">
-        ${state.ch8Type === 'shoes'
-          ? `<div>👞 [Sol₁, Sağ₁], [Sol₂, Sağ₂], [Sol₃, Sağ₃]...</div>
-             <div style="font-size:13px; color:var(--success); margin-top:6px;">Kural yazabilirsin: <strong>"Her kutudan SOL teki seç!"</strong> (Ek aksiyoma gerek yok.)</div>`
-          : `<div>🧦 [Çorap, Çorap], [Çorap, Çorap], [Çorap, Çorap]...</div>
-             <div style="font-size:13px; color:var(--gold); margin-top:6px;">Sağı solu yok! Sonsuz tane kutudan birer tane almak için açık bir kural yazamıyorsun. Sadece <em>"seçilebildiğini varsaymak"</em> zorundasın: İşte buna <strong>Seçim Aksiyomu (C)</strong> denir ve ZF'yi <strong>ZFC</strong> yapar!</div>`
-        }
-      </div>
-
-      <div style="border-top:1px solid var(--border); padding-top:16px;">
-        <div class="lab-label"><span>🌌 Özgür Evren Laboratuvarı (İcat Ettiğin Tüm Araçlar)</span><button class="btn" style="padding:4px 10px; font-size:12px;" onclick="resetSandbox(); render();">↺ Sıfırla</button></div>
-        <div style="font-size:13px; color:var(--muted); margin-bottom:8px;">Aşağıdaki kümelerden 1 veya 2 tanesini seçip kurallarını uygula:</div>
-        <div class="inv-grid">
-          ${state.sandboxSets.map((s, idx) => {
-            const isSel = state.sandboxSelected.includes(idx);
-            const ord = SetEngine.detectOrdinal(s);
-            return `
-              <div class="set-chip ${isSel ? 'selected' : ''}" onclick="toggleSandboxSelect(${idx})">
-                <span class="chip-alias">${ord !== null ? `Sayı ${ord}` : `Eleman: ${s.children.length}`}</span>
-                <span>${SetEngine.pretty(s)}</span>
-              </div>
-            `;
-          }).join("")}
+      <div class="stack">
+        <div>Giriş: { 0, 1, 2, 3, ... }</div>
+        <div class="row">
+          <button type="button" onclick="runCh7()">Dönüştür ve topla</button>
         </div>
-        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:12px;">
-          <button class="btn btn-primary" onclick="sbOp('pair')" ${state.sandboxSelected.length < 1 || state.sandboxSelected.length > 2 ? 'disabled' : ''}>📦 Çiftle {A,B}</button>
-          <button class="btn" onclick="sbOp('union')" ${state.sandboxSelected.length !== 1 ? 'disabled' : ''}>🔓 Birleştir ⋃A</button>
-          <button class="btn" onclick="sbOp('succ')" ${state.sandboxSelected.length !== 1 ? 'disabled' : ''}>➕ Ardıl A∪{A}</button>
-          <button class="btn" onclick="sbOp('power')" ${state.sandboxSelected.length !== 1 || state.sandboxSets[state.sandboxSelected[0]].children.length > 4 ? 'disabled' : ''}>⚡ Kuvvet Kümesi P(A)</button>
-          <button class="btn" onclick="sbOp('opair')" ${state.sandboxSelected.length !== 2 ? 'disabled' : ''}>🔗 Sıralı İkili (A,B)</button>
-        </div>
-        ${renderSandboxInspector()}
+        <div class="box">Çıkış: { ${state.ch7Out.length ? state.ch7Out.join(', ') : '...'} }</div>
       </div>
     `,
-    renderDecision: () => `
-      <button class="btn btn-success" onclick="unlockChapter(8)">🎉 Evren İnşasını Tamamla (Seçim Aksiyomu'nu da Gör)</button>
-    `,
+    renderDecision: () => state.ch7Out.length >= 2
+      ? '<button type="button" onclick="unlock(7)">Yerine Koyma kuralını kabul et</button>'
+      : '<p>Dönüşümü en az 2 kez çalıştırın.</p>',
     invention: {
-      name: "Seçim Aksiyomu (Axiom of Choice — ZFC)",
-      summary: "Boş olmayan kümelerden oluşan herhangi bir aileden (elimizde açık bir kural olmasa bile) her kümeden tam olarak birer eleman seçen bir fonksiyon vardır. ZF'ye Seçim Aksiyomu (C) eklendiğinde bugün tüm matematiğin kullandığı ZFC sistemi tamamlanır!",
-      formula: "∀F ( ∅ ∉ F → ∃f: F → ⋃F ∀A ∈ F (f(A) ∈ A) )",
-      reading: "Okunuşu: İçinde boş küme bulunmayan her F küme ailesi için, F'deki her A kümesine A'nın içinden bir eleman atayan bir f seçim fonksiyonu vardır."
+      name: 'Yerine Koyma Aksiyom Şeması',
+      summary: 'Bir A kümesinin her elemanını benzersiz bir y nesnesine eşleyen bir kural varsa, tüm bu y çıktılarından oluşan bir B kümesi vardır.',
+      formula: '∀A [ (∀x ∈ A ∃!y φ(x,y)) → ∃B ∀y (y ∈ B ↔ ∃x ∈ A φ(x,y)) ]',
+      reading: 'Tanımlı bir kuralın A üzerindeki görüntüsü de bir kümedir.'
+    }
+  },
+  {
+    title: '8. Seçim ve Laboratuvar',
+    question: 'Sonsuz tane özdeş çiftten birer tek seçebilir misin?',
+    story: 'Sonsuz çift ayakkabıda "hep sol teki al" denebilir. Sonsuz çift özdeş çorapta açık kural yoktur; seçilebildiğini varsayan kural Seçim Aksiyomudur (C).',
+    renderLab: () => `
+      <div class="stack">
+        <div class="row">
+          <button type="button" class="${state.ch8Type === 'shoes' ? 'selected' : ''}" onclick="state.ch8Type = 'shoes'; render();">Sonsuz Çift Ayakkabı</button>
+          <button type="button" class="${state.ch8Type === 'socks' ? 'selected' : ''}" onclick="state.ch8Type = 'socks'; render();">Sonsuz Çift Çorap</button>
+        </div>
+        <div class="box">
+          ${state.ch8Type === 'shoes'
+            ? '[Sol₁, Sağ₁], [Sol₂, Sağ₂], ... — Kural: her çiftten sol teki seç.'
+            : '[Çorap, Çorap], [Çorap, Çorap], ... — Açık kural yok; Seçim Aksiyomu gerekir.'}
+        </div>
+        <div class="divider stack">
+          <div>Küme Laboratuvarı (1 veya 2 küme seçin):</div>
+          <div class="row">
+            ${state.sbSets.map((s, i) => {
+              const ord = SetEngine.detectOrdinal(s);
+              const label = ord !== null ? ` (${ord})` : '';
+              return `<button type="button" class="${state.sbSel.includes(i) ? 'selected' : ''}" onclick="toggleSb(${i})">${SetEngine.pretty(s)}${label}</button>`;
+            }).join('')}
+          </div>
+          <div class="row">
+            <button type="button" onclick="sbOp('pair')" ${state.sbSel.length < 1 || state.sbSel.length > 2 ? 'disabled' : ''}>Çiftle {A, B}</button>
+            <button type="button" onclick="sbOp('union')" ${state.sbSel.length !== 1 ? 'disabled' : ''}>Birleştir ⋃A</button>
+            <button type="button" onclick="sbOp('succ')" ${state.sbSel.length !== 1 ? 'disabled' : ''}>Ardıl A ∪ {A}</button>
+            <button type="button" onclick="sbOp('power')" ${state.sbSel.length !== 1 || state.sbSets[state.sbSel[0]].children.length > 4 ? 'disabled' : ''}>Kuvvet P(A)</button>
+            <button type="button" onclick="sbOp('opair')" ${state.sbSel.length !== 2 ? 'disabled' : ''}>Sıralı İkili (A, B)</button>
+            <button type="button" onclick="resetSandbox(); render();">Sıfırla</button>
+          </div>
+          ${renderSbRelation()}
+        </div>
+      </div>
+    `,
+    renderDecision: () => '<button type="button" onclick="unlock(8)">Seçim Aksiyomunu kabul et ve tamamla</button>',
+    invention: {
+      name: 'Seçim Aksiyomu (ZFC)',
+      summary: 'Boş olmayan kümelerden oluşan her aileden, açık bir kural olmasa bile her kümeden birer eleman seçen bir fonksiyon vardır.',
+      formula: '∀F ( ∅ ∉ F → ∃f: F → ⋃F ∀A ∈ F (f(A) ∈ A) )',
+      reading: 'İçinde boş küme olmayan her F ailesi için bir f seçim fonksiyonu vardır.'
     }
   }
 ];
 
-// =========================================================
-// INTERACTION HANDLERS
-// =========================================================
-function actCh0() {
-  state.ch0Done = true;
+function fb(idx) {
+  const msg = state.feedback[idx];
+  return msg ? `<div class="box">${msg}</div>` : '';
+}
+
+function answer(idx, correct, msg) {
+  state.feedback[idx] = msg;
+  if (correct) state.unlocked.add(idx);
   render();
 }
 
-function toggleCh1Item(box, item) {
-  const arr = box === 'A' ? state.ch1ItemsA : state.ch1ItemsB;
-  const idx = arr.indexOf(item);
+function unlock(idx) {
+  state.unlocked.add(idx);
+  render();
+}
+
+function toggleCh1(box) {
+  const arr = box === 'A' ? state.ch1A : state.ch1B;
+  const idx = arr.indexOf('a');
   if (idx >= 0) arr.splice(idx, 1);
-  else arr.push(item);
+  else arr.push('a');
   render();
 }
 
-function answerCh1(btn, isCorrect) {
-  const fb = document.getElementById("ch1-fb");
-  document.querySelectorAll(".choice-card").forEach(c => c.classList.remove("wrong", "correct"));
-  if (isCorrect) {
-    btn.classList.add("correct");
-    fb.className = "feedback show info";
-    fb.innerHTML = "Kesinlikle! Rengi veya yazım sırası ne olursa olsun, kümeyi sadece içindeki elemanlar tanımlar.";
-    unlockChapter(1);
-  } else {
-    btn.classList.add("wrong");
-    fb.className = "feedback show error";
-    fb.innerHTML = "Eğer dış özellikler veya sıra önemli olsaydı {a, b} ≠ {b, a} olurdu ve eşitlik kavramı tutarsızlaşırdı. Tekrar düşün!";
-  }
-}
-
-function testNaiveRule(type) {
-  if (type === 'safe') {
-    state.ch2Step = 1;
-    state.ch2ParadoxTriggered = false;
-  } else {
-    state.ch2Step = 2;
-    state.ch2ParadoxTriggered = true;
-  }
-  render();
-}
-
-function answerCh2(btn, isCorrect) {
-  const fb = document.getElementById("ch2-fb");
-  document.querySelectorAll(".choice-card").forEach(c => c.classList.remove("wrong", "correct"));
-  if (isCorrect) {
-    btn.classList.add("correct");
-    state.ch2ParadoxTriggered = false;
-    fb.className = "feedback show info";
-    fb.innerHTML = "Mükemmel! Sadece mevcut bir A kümesinin içinden ayıklama yaparsak R ∈ A olamaz ve paradoks tamamen ortadan kalkar.";
-    unlockChapter(2);
-  } else {
-    btn.classList.add("wrong");
-    fb.className = "feedback show error";
-    fb.innerHTML = "Küme kurmayı tamamen yasaklarsak matematik yapamayız. Bize süzgeçli bir kural lazım!";
-  }
-}
-
-function toggleCh3Select(idx) {
-  const pos = state.ch3Selected.indexOf(idx);
-  if (pos >= 0) state.ch3Selected.splice(pos, 1);
+function toggleCh3(i) {
+  const pos = state.ch3Sel.indexOf(i);
+  if (pos >= 0) state.ch3Sel.splice(pos, 1);
   else {
-    if (state.ch3Selected.length >= 2) state.ch3Selected.shift();
-    state.ch3Selected.push(idx);
+    if (state.ch3Sel.length >= 2) state.ch3Sel.shift();
+    state.ch3Sel.push(i);
   }
   render();
 }
 
-function addCh3Set(node) {
-  if (!state.ch3Inventory.some(s => s.canonical === node.canonical)) {
-    state.ch3Inventory.push(node);
-  }
-  state.ch3Selected = [];
+function addCh3(node) {
+  if (!state.ch3Inv.some(s => s.canonical === node.canonical)) state.ch3Inv.push(node);
+  state.ch3Sel = [];
   render();
 }
 
-function doCh3Pair() {
-  if (state.ch3Selected.length === 1) {
-    const a = state.ch3Inventory[state.ch3Selected[0]];
-    addCh3Set(SetEngine.pair(a, a));
-  } else if (state.ch3Selected.length === 2) {
-    const a = state.ch3Inventory[state.ch3Selected[0]];
-    const b = state.ch3Inventory[state.ch3Selected[1]];
-    addCh3Set(SetEngine.pair(a, b));
+function ch3Pair() {
+  if (state.ch3Sel.length === 1) {
+    const a = state.ch3Inv[state.ch3Sel[0]];
+    addCh3(SetEngine.pair(a, a));
+  } else if (state.ch3Sel.length === 2) {
+    addCh3(SetEngine.pair(state.ch3Inv[state.ch3Sel[0]], state.ch3Inv[state.ch3Sel[1]]));
   }
 }
 
-function doCh3Union() {
-  if (state.ch3Selected.length === 1) {
-    const a = state.ch3Inventory[state.ch3Selected[0]];
-    addCh3Set(SetEngine.union(a));
+function ch3Union() {
+  if (state.ch3Sel.length === 1) {
+    addCh3(SetEngine.union(state.ch3Inv[state.ch3Sel[0]]));
   }
 }
 
-function answerCh5(btn, isCorrect) {
-  const fb = document.getElementById("ch5-fb");
-  document.querySelectorAll(".choice-card").forEach(c => c.classList.remove("wrong", "correct"));
-  if (isCorrect) {
-    btn.classList.add("correct");
-    fb.className = "feedback show info";
-    fb.innerHTML = "Evet! Sonsuzluk sonlu işlemlerle üretilemez; varlığını doğrudan kendi kendini üreten bir kural olarak ilan etmeliyiz.";
-    unlockChapter(5);
-  } else {
-    btn.classList.add("wrong");
-    fb.className = "feedback show error";
-    fb.innerHTML = "Sonsuzluk bir hız sorunu değil, mantıksal sıçrama sorunudur. Sonlu adımlar asla sonsuza tamamlanmaz.";
-  }
-}
-
-function getCh6View() {
-  if (state.ch6Mode === 'grounded') {
-    if (state.ch6ZoomDepth === 0) return "Seviye 0: { { ∅ } }";
-    if (state.ch6ZoomDepth === 1) return "Seviye 1: { ∅ }";
-    return "Seviye 2: ∅ (ZEMİN! Daha derini yok)";
-  } else {
-    return `Seviye ${state.ch6ZoomDepth}: A = { A }  (İçinden yine A çıktı!)`;
-  }
-}
-
-function answerCh6(btn, isCorrect) {
-  const fb = document.getElementById("ch6-fb");
-  document.querySelectorAll(".choice-card").forEach(c => c.classList.remove("wrong", "correct"));
-  if (isCorrect) {
-    btn.classList.add("correct");
-    fb.className = "feedback show info";
-    fb.innerHTML = "Harika! Böylece her küme mutlaka hiçliğe (∅) dayanır ve kendi kendini yiyen döngüler yasaklanır.";
-    unlockChapter(6);
-  } else {
-    btn.classList.add("wrong");
-    fb.className = "feedback show error";
-    fb.innerHTML = "Kendi kendini içeren kümeler hiçlikten inşa edilemez ve matematiksel tümevarımı bozar.";
-  }
-}
-
-function runCh7Step() {
-  const n = state.ch7Outputs.length;
-  const labels = ["∅", "P(∅)", "P(P(∅))", "P³(∅)", "P⁴(∅)", "..."];
-  if (n < labels.length) state.ch7Outputs.push(labels[n]);
+function runCh7() {
+  const labels = ['∅', 'P(∅)', 'P(P(∅))', 'P³(∅)', 'P⁴(∅)', '...'];
+  if (state.ch7Out.length < labels.length) state.ch7Out.push(labels[state.ch7Out.length]);
   render();
 }
 
-// Sandbox operations
-function toggleSandboxSelect(idx) {
-  const pos = state.sandboxSelected.indexOf(idx);
-  if (pos >= 0) state.sandboxSelected.splice(pos, 1);
+function toggleSb(i) {
+  const pos = state.sbSel.indexOf(i);
+  if (pos >= 0) state.sbSel.splice(pos, 1);
   else {
-    if (state.sandboxSelected.length >= 2) state.sandboxSelected.shift();
-    state.sandboxSelected.push(idx);
+    if (state.sbSel.length >= 2) state.sbSel.shift();
+    state.sbSel.push(i);
   }
   render();
 }
 
 function sbOp(type) {
-  const sel = state.sandboxSelected.map(i => state.sandboxSets[i]);
+  const sel = state.sbSel.map(i => state.sbSets[i]);
   let res = null;
   if (type === 'pair') res = sel.length === 1 ? SetEngine.pair(sel[0], sel[0]) : SetEngine.pair(sel[0], sel[1]);
   if (type === 'union') res = SetEngine.union(sel[0]);
   if (type === 'succ') res = SetEngine.successor(sel[0]);
   if (type === 'power') res = SetEngine.powerSet(sel[0]);
   if (type === 'opair') res = SetEngine.orderedPair(sel[0], sel[1]);
-  if (res && !state.sandboxSets.some(s => s.canonical === res.canonical)) {
-    state.sandboxSets.push(res);
-  }
-  state.sandboxSelected = [];
+  if (res && !state.sbSets.some(s => s.canonical === res.canonical)) state.sbSets.push(res);
+  state.sbSel = [];
   render();
 }
 
-function renderSandboxInspector() {
-  if (state.sandboxSelected.length !== 2) return "";
-  const a = state.sandboxSets[state.sandboxSelected[0]];
-  const b = state.sandboxSets[state.sandboxSelected[1]];
-  const aInB = SetEngine.isMember(a, b);
-  const bInA = SetEngine.isMember(b, a);
-  const aSubB = SetEngine.isSubset(a, b);
-  const bSubA = SetEngine.isSubset(b, a);
+function renderSbRelation() {
+  if (state.sbSel.length !== 2) return '';
+  const a = state.sbSets[state.sbSel[0]];
+  const b = state.sbSets[state.sbSel[1]];
   return `
-    <div style="margin-top:12px; padding:10px 14px; border-radius:10px; background:rgba(77,225,255,0.08); border:1px solid rgba(77,225,255,0.25); font-size:13px;">
-      <strong>Seçili İki Küme İlişkisi (A ve B):</strong>
-      A ∈ B: <strong>${aInB ? 'Evet ✅' : 'Hayır'}</strong> •
-      B ∈ A: <strong>${bInA ? 'Evet ✅' : 'Hayır'}</strong> •
-      A ⊆ B: <strong>${aSubB ? 'Evet ✅' : 'Hayır'}</strong> •
-      B ⊆ A: <strong>${bSubA ? 'Evet ✅' : 'Hayır'}</strong>
+    <div class="box">
+      A ∈ B: ${SetEngine.isMember(a, b) ? 'Evet' : 'Hayır'} |
+      B ∈ A: ${SetEngine.isMember(b, a) ? 'Evet' : 'Hayır'} |
+      A ⊆ B: ${SetEngine.isSubset(a, b) ? 'Evet' : 'Hayır'} |
+      B ⊆ A: ${SetEngine.isSubset(b, a) ? 'Evet' : 'Hayır'}
     </div>
   `;
 }
 
-// =========================================================
-// NAVIGATION & UNLOCKING
-// =========================================================
-function unlockChapter(idx) {
-  state.unlocked.add(idx);
-  render();
-}
+document.getElementById('prevBtn').addEventListener('click', () => {
+  if (state.chapter > 0) {
+    state.chapter--;
+    render();
+    window.scrollTo(0, 0);
+  }
+});
 
-function goChapter(idx) {
-  state.currentChapter = idx;
-  render();
-  window.scrollTo({ top: 0, behavior: "smooth" });
-}
+document.getElementById('nextBtn').addEventListener('click', () => {
+  if (state.chapter < chapters.length - 1) {
+    state.chapter++;
+    render();
+    window.scrollTo(0, 0);
+  }
+});
 
-// =========================================================
-// RENDER ENGINE
-// =========================================================
 function render() {
-  // Progress
-  const count = state.unlocked.size;
-  document.getElementById("progress-text").textContent = `${count} / ${chapters.length} İcat`;
-  document.getElementById("progress-bar").style.width = `${(count / chapters.length) * 100}%`;
+  const ch = chapters[state.chapter];
+  const done = state.unlocked.has(state.chapter);
 
-  // Sidebar
-  const listEl = document.getElementById("chapter-list");
-  listEl.innerHTML = chapters.map((ch, idx) => `
-    <button class="chapter-btn ${idx === state.currentChapter ? 'active' : ''} ${state.unlocked.has(idx) ? 'done' : ''}" onclick="goChapter(${idx})">
-      <span>${ch.navTitle}</span>
-      <span class="status-dot"></span>
-    </button>
-  `).join("");
+  document.getElementById('prevBtn').disabled = state.chapter === 0;
+  document.getElementById('nextBtn').disabled = state.chapter === chapters.length - 1;
+  document.getElementById('stepInfo').textContent = `${state.chapter + 1} / ${chapters.length}`;
 
-  // Main stage
-  const ch = chapters[state.currentChapter];
-  const isDone = state.unlocked.has(state.currentChapter);
-  const stage = document.getElementById("stage");
-
-  stage.innerHTML = `
-    <div class="stage-header">
-      <div class="stage-tag">${ch.tag}</div>
-      <h2 class="stage-title">${ch.title}</h2>
-    </div>
-
-    <div class="story-box">${ch.story}</div>
-
-    <div class="lab-box">${ch.renderLab()}</div>
-
+  document.getElementById('stage').innerHTML = `
+    <h1>${ch.title}: ${ch.question}</h1>
+    <p>${ch.story}</p>
+    <div class="box">${ch.renderLab()}</div>
     <div>${ch.renderDecision()}</div>
-
-    <div class="invention-card ${isDone ? 'show' : ''}">
-      <span class="inv-badge">✨ İcat Edildi!</span>
-      <h3 class="inv-name">${ch.invention.name}</h3>
-      <div style="font-size:14.5px; color:#e6f9f0;">${ch.invention.summary}</div>
-      <div class="formula-box">${ch.invention.formula.replace(/\n/g, '<br>')}</div>
-      <div class="formula-read">${ch.invention.reading}</div>
-    </div>
-
-    <div class="stage-footer">
-      <button class="btn" onclick="goChapter(${state.currentChapter - 1})" ${state.currentChapter === 0 ? 'disabled' : ''}>← Önceki</button>
-      <span style="font-size:12px; color:var(--muted);">Bölüm ${state.currentChapter + 1} / ${chapters.length}</span>
-      <button class="btn btn-primary" onclick="goChapter(${state.currentChapter + 1})" ${state.currentChapter === chapters.length - 1 ? 'disabled' : ''}>Sonraki Bölüm →</button>
-    </div>
+    ${done ? `
+      <div class="box stack">
+        <div>Aksiyom: ${ch.invention.name}</div>
+        <p>${ch.invention.summary}</p>
+        <div class="formula">${ch.invention.formula}</div>
+        <p>${ch.invention.reading}</p>
+      </div>
+    ` : ''}
   `;
 }
 
-// Initial boot
 render();
 </script>
 </body>
