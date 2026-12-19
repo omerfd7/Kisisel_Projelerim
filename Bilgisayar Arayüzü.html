@@ -1,832 +1,601 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>WebOS Masaüstü Arayüzü</title>
-  <style>
-    :root {
-      --bg-wallpaper: linear-gradient(135deg, #0f172a 0%, #1e1b4b 35%, #312e81 70%, #0ea5e9 100%);
-      --glass-border: rgba(255, 255, 255, 0.14);
-      --window-bg: rgba(24, 28, 42, 0.92);
-      --window-header: rgba(35, 41, 60, 0.95);
-      --accent: #38bdf8;
-      --text-main: #f8fafc;
-      --text-muted: #94a3b8;
-      --hover-bg: rgba(255, 255, 255, 0.1);
-    }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Uçbirim</title>
+<style>
+  * {
+    box-sizing: border-box;
+    font-family: monospace;
+    font-size: 16px;
+    color: #000000;
+  }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      user-select: none;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    }
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background: #ffffff;
+  }
 
-    body, html {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: var(--bg-wallpaper);
-      background-size: cover;
-      background-position: center;
-      color: var(--text-main);
-    }
+  body {
+    padding: 16px;
+    overflow-y: auto;
+    cursor: text;
+  }
 
-    /* Masaüstü Alanı */
-    #desktop {
-      position: relative;
-      width: 100%;
-      height: 100vh;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      flex-wrap: wrap;
-      align-content: flex-start;
-      gap: 14px;
-    }
+  #cikti {
+    white-space: pre-wrap;
+    word-break: break-word;
+    line-height: 1.45;
+  }
 
-    /* Masaüstü İkonu */
-    .desktop-icon {
-      width: 84px;
-      padding: 10px 6px;
-      border-radius: 8px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 6px;
-      cursor: pointer;
-      text-align: center;
-      border: 1px solid transparent;
-      transition: background 0.15s, border-color 0.15s;
-    }
+  .giris-satiri {
+    display: flex;
+    align-items: baseline;
+    line-height: 1.45;
+  }
 
-    .desktop-icon:hover {
-      background: rgba(255, 255, 255, 0.1);
-      border-color: rgba(255, 255, 255, 0.15);
-    }
+  #istem {
+    white-space: pre;
+    flex-shrink: 0;
+  }
 
-    .desktop-icon.selected {
-      background: rgba(56, 189, 248, 0.25);
-      border-color: rgba(56, 189, 248, 0.6);
-    }
-
-    .desktop-icon .icon-emoji {
-      font-size: 34px;
-      filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.4));
-    }
-
-    .desktop-icon span {
-      font-size: 12px;
-      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
-      word-break: break-word;
-      line-height: 1.2;
-    }
-
-    /* Pencere */
-    .window {
-      position: absolute;
-      min-width: 320px;
-      min-height: 220px;
-      background: var(--window-bg);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border: 1px solid var(--glass-border);
-      border-radius: 12px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      animation: popIn 0.18s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
-    @keyframes popIn {
-      from { transform: scale(0.94); opacity: 0; }
-      to { transform: scale(1); opacity: 1; }
-    }
-
-    .window.maximized {
-      top: 0 !important;
-      left: 0 !important;
-      width: 100% !important;
-      height: 100% !important;
-      border-radius: 0;
-    }
-
-    .window.minimized {
-      display: none;
-    }
-
-    .window-header {
-      height: 38px;
-      background: var(--window-header);
-      border-bottom: 1px solid var(--glass-border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 12px;
-      cursor: grab;
-    }
-
-    .window-header:active {
-      cursor: grabbing;
-    }
-
-    .window-title {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 13px;
-      font-weight: 500;
-    }
-
-    .window-controls {
-      display: flex;
-      gap: 8px;
-    }
-
-    .win-btn {
-      width: 28px;
-      height: 24px;
-      border: none;
-      border-radius: 6px;
-      background: transparent;
-      color: var(--text-main);
-      font-size: 13px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: background 0.15s;
-    }
-
-    .win-btn:hover { background: var(--hover-bg); }
-    .win-btn.close:hover { background: #ef4444; color: white; }
-
-    .window-content {
-      flex: 1;
-      overflow: auto;
-      position: relative;
-      user-select: text;
-      display: flex;
-      flex-direction: column;
-    }
-
-    /* Bilgisayarım Üst Yol ve İşlem Çubuğu */
-    .path-bar {
-      height: 40px;
-      padding: 0 12px;
-      background: rgba(0, 0, 0, 0.22);
-      border-bottom: 1px solid var(--glass-border);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-shrink: 0;
-    }
-
-    .back-btn, .action-btn {
-      padding: 4px 10px;
-      border-radius: 6px;
-      border: 1px solid var(--glass-border);
-      background: rgba(255, 255, 255, 0.08);
-      color: var(--text-main);
-      font-size: 12px;
-      cursor: pointer;
-      transition: background 0.12s;
-      white-space: nowrap;
-    }
-
-    .back-btn:hover:not(:disabled), .action-btn:hover:not(:disabled) {
-      background: rgba(255, 255, 255, 0.16);
-    }
-
-    .back-btn:disabled, .action-btn:disabled {
-      opacity: 0.4;
-      cursor: default;
-    }
-
-    .action-btn.danger:hover:not(:disabled) {
-      background: rgba(239, 68, 68, 0.25);
-      border-color: rgba(239, 68, 68, 0.5);
-      color: #fecaca;
-    }
-
-    .path-text {
-      flex: 1;
-      min-width: 0;
-      font-size: 12px;
-      color: var(--text-muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .path-actions {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
-    }
-
-    /* Bilgisayarım / Dosya Listesi */
-    .files-list {
-      width: 100%;
-      padding: 12px 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      flex: 1;
-    }
-
-    .file-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 8px 12px;
-      border-radius: 6px;
-      cursor: pointer;
-      font-size: 13px;
-      border: 1px solid transparent;
-      transition: background 0.12s, border-color 0.12s;
-    }
-
-    .file-row:hover {
-      background: var(--hover-bg);
-    }
-
-    .file-row.selected {
-      background: rgba(56, 189, 248, 0.2);
-      border-color: rgba(56, 189, 248, 0.45);
-    }
-
-    .file-row.creating {
-      background: rgba(255, 255, 255, 0.06);
-      border-color: rgba(56, 189, 248, 0.5);
-      cursor: default;
-    }
-
-    .file-name {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-      flex: 1;
-    }
-
-    .file-name .icon {
-      font-size: 18px;
-      flex-shrink: 0;
-    }
-
-    .file-name span {
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .row-del-btn {
-      width: 26px;
-      height: 24px;
-      border: none;
-      border-radius: 5px;
-      background: transparent;
-      color: var(--text-muted);
-      font-size: 13px;
-      cursor: pointer;
-      opacity: 0.45;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      transition: opacity 0.12s, background 0.12s, color 0.12s;
-    }
-
-    .file-row:hover .row-del-btn {
-      opacity: 1;
-    }
-
-    .row-del-btn:hover {
-      background: rgba(239, 68, 68, 0.25);
-      color: #fca5a5;
-    }
-
-    .inline-name-input {
-      flex: 1;
-      min-width: 0;
-      background: rgba(15, 23, 42, 0.75);
-      border: 1px solid var(--glass-border);
-      border-radius: 4px;
-      padding: 4px 8px;
-      color: var(--text-main);
-      font-size: 13px;
-      outline: none;
-      user-select: text;
-    }
-
-    .inline-name-input:focus {
-      border-color: var(--accent);
-    }
-
-    .inline-btns {
-      display: flex;
-      gap: 4px;
-      flex-shrink: 0;
-    }
-
-    .inline-btn {
-      width: 24px;
-      height: 24px;
-      border-radius: 4px;
-      border: 1px solid var(--glass-border);
-      background: rgba(255, 255, 255, 0.08);
-      color: var(--text-main);
-      font-size: 12px;
-      cursor: pointer;
-    }
-
-    .inline-btn:hover {
-      background: rgba(255, 255, 255, 0.18);
-    }
-
-    .empty-folder {
-      color: var(--text-muted);
-      font-size: 13px;
-      padding: 20px 12px;
-    }
-
-    /* Metin Dosyası Düzenleyici */
-    .text-bar {
-      height: 36px;
-      background: rgba(0, 0, 0, 0.25);
-      display: flex;
-      align-items: center;
-      padding: 0 10px;
-      gap: 8px;
-      border-bottom: 1px solid var(--glass-border);
-      flex-shrink: 0;
-    }
-
-    .mini-btn {
-      padding: 4px 10px;
-      border-radius: 5px;
-      border: 1px solid var(--glass-border);
-      background: rgba(255, 255, 255, 0.08);
-      color: white;
-      font-size: 12px;
-      cursor: pointer;
-    }
-
-    .mini-btn:hover {
-      background: rgba(255, 255, 255, 0.16);
-    }
-
-    .text-editor {
-      width: 100%;
-      flex: 1;
-      background: rgba(15, 23, 42, 0.6);
-      color: #e2e8f0;
-      border: none;
-      padding: 14px;
-      resize: none;
-      outline: none;
-      font-family: "Consolas", monospace;
-      font-size: 14px;
-      line-height: 1.5;
-      user-select: text;
-    }
-  </style>
+  #komut {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    outline: none;
+    background: #ffffff;
+    padding: 0;
+    margin: 0;
+    line-height: 1.45;
+    caret-color: #000000;
+  }
+</style>
 </head>
 <body>
+  <div id="cikti"></div>
+  <div class="giris-satiri">
+    <span id="istem">/$ </span>
+    <input id="komut" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" autofocus>
+  </div>
 
-  <!-- Masaüstü -->
-  <div id="desktop"></div>
+<script>
+  const ciktiAlani = document.getElementById('cikti');
+  const istemAlani = document.getElementById('istem');
+  const komutAlani = document.getElementById('komut');
 
-  <script>
-    const fileSystem = {
-      name: 'Bilgisayarım',
-      type: 'folder',
-      children: [
-        {
-          name: 'Projeler',
-          type: 'folder',
-          children: [
-            {
-              name: 'Arşiv',
-              type: 'folder',
-              children: [
-                {
-                  name: 'eski_not.txt',
-                  type: 'text',
-                  content: 'Arşiv klasöründeki metin dosyası.'
-                }
-              ]
-            },
-            {
-              name: 'proje_notu.txt',
-              type: 'text',
-              content: 'Projeler klasörü içindeki metin dosyası.\n\n- Arayüz tasarımı\n- Dosya yönetimi'
-            }
-          ]
-        },
-        {
-          name: 'notlar.txt',
-          type: 'text',
-          content: 'Merhaba!\nBu metin dosyasını düzenleyip kaydedebilirsiniz.'
-        }
-      ]
-    };
-
-    const desktopItems = [
-      { id: 'computer', name: 'Bilgisayarım', icon: '💻' }
-    ];
-
-    let openWindows = [];
-    let zIndexCounter = 100;
-
-    const desktopEl = document.getElementById('desktop');
-
-    // Masaüstü İkonunu Çiz
-    function renderDesktopIcons() {
-      desktopEl.querySelectorAll('.desktop-icon').forEach(el => el.remove());
-      desktopItems.forEach((item) => {
-        const icon = document.createElement('div');
-        icon.className = 'desktop-icon';
-        icon.innerHTML = `<div class="icon-emoji">${item.icon}</div><span>${item.name}</span>`;
-
-        icon.addEventListener('click', (e) => {
-          e.stopPropagation();
-          document.querySelectorAll('.desktop-icon').forEach(i => i.classList.remove('selected'));
-          icon.classList.add('selected');
-        });
-
-        icon.addEventListener('dblclick', () => {
-          openComputerWindow();
-        });
-
-        desktopEl.appendChild(icon);
-      });
-    }
-
-    // Genel Pencere Oluşturucu
-    function createWindow({ key, title, icon, width, height, contentHTML }) {
-      const existing = openWindows.find(w => w.key === key);
-      if (existing) {
-        if (existing.el.classList.contains('minimized')) {
-          existing.el.classList.remove('minimized');
-        }
-        focusWindow(existing.id);
-        return existing;
-      }
-
-      const winId = 'win-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
-      const offset = (openWindows.length % 6) * 28;
-
-      const winEl = document.createElement('div');
-      winEl.className = 'window';
-      winEl.id = winId;
-      winEl.style.width = width + 'px';
-      winEl.style.height = height + 'px';
-      winEl.style.left = (120 + offset) + 'px';
-      winEl.style.top = (60 + offset) + 'px';
-      winEl.style.zIndex = ++zIndexCounter;
-
-      winEl.innerHTML = `
-        <div class="window-header">
-          <div class="window-title"><span>${icon}</span><span>${title}</span></div>
-          <div class="window-controls">
-            <button class="win-btn min" title="Küçült">─</button>
-            <button class="win-btn max" title="Ekranı Kapla">□</button>
-            <button class="win-btn close" title="Kapat">✕</button>
-          </div>
-        </div>
-        <div class="window-content">${contentHTML}</div>
-      `;
-
-      desktopEl.appendChild(winEl);
-
-      const winObj = { id: winId, key, el: winEl };
-      openWindows.push(winObj);
-
-      winEl.addEventListener('mousedown', () => focusWindow(winId));
-      winEl.querySelector('.min').onclick = (e) => {
-        e.stopPropagation();
-        winEl.classList.add('minimized');
-      };
-      winEl.querySelector('.max').onclick = (e) => {
-        e.stopPropagation();
-        winEl.classList.toggle('maximized');
-      };
-      winEl.querySelector('.close').onclick = (e) => {
-        e.stopPropagation();
-        winEl.remove();
-        openWindows = openWindows.filter(w => w.id !== winId);
-      };
-
-      makeDraggable(winEl, winEl.querySelector('.window-header'));
-      focusWindow(winId);
-      return winObj;
-    }
-
-    // Bilgisayarım Penceresini Aç
-    function openComputerWindow() {
-      const existing = openWindows.find(w => w.key === 'computer');
-      if (existing) {
-        if (existing.el.classList.contains('minimized')) {
-          existing.el.classList.remove('minimized');
-        }
-        focusWindow(existing.id);
-        return;
-      }
-
-      const winObj = createWindow({
-        key: 'computer',
-        title: 'Bilgisayarım',
-        icon: '💻',
-        width: 560,
-        height: 380,
-        contentHTML: `
-          <div class="path-bar">
-            <button class="back-btn" id="folder-back-btn">← Geri</button>
-            <div class="path-text" id="folder-path-text">Bilgisayarım</div>
-            <div class="path-actions">
-              <button class="action-btn" id="add-folder-btn">+ Klasör</button>
-              <button class="action-btn" id="add-text-btn">+ Metin Belgesi</button>
-              <button class="action-btn danger" id="delete-item-btn" disabled>🗑️ Sil</button>
-            </div>
-          </div>
-          <div class="files-list" id="files-list"></div>
-        `
-      });
-
-      const pathStack = [fileSystem];
-      let selectedEntry = null;
-
-      const backBtn = winObj.el.querySelector('#folder-back-btn');
-      const pathTextEl = winObj.el.querySelector('#folder-path-text');
-      const addFolderBtn = winObj.el.querySelector('#add-folder-btn');
-      const addTextBtn = winObj.el.querySelector('#add-text-btn');
-      const deleteBtn = winObj.el.querySelector('#delete-item-btn');
-      const listEl = winObj.el.querySelector('#files-list');
-
-      function getUniqueName(baseName, ext = '') {
-        const currentFolder = pathStack[pathStack.length - 1];
-        const existingNames = new Set((currentFolder.children || []).map(c => c.name.toLowerCase()));
-        let candidate = baseName + ext;
-        let counter = 2;
-        while (existingNames.has(candidate.toLowerCase())) {
-          candidate = `${baseName} (${counter++})${ext}`;
-        }
-        return candidate;
-      }
-
-      function deleteEntry(entry) {
-        if (!entry) return;
-        const currentFolder = pathStack[pathStack.length - 1];
-        const idx = currentFolder.children.indexOf(entry);
-        if (idx === -1) return;
-
-        const itemPath = [...pathStack.map(p => p.name), entry.name].join('/');
-        openWindows = openWindows.filter(w => {
-          if (w.key === 'text:' + itemPath || w.key.startsWith('text:' + itemPath + '/')) {
-            w.el.remove();
-            return false;
+  const dosyaSistemi = {
+    ad: '',
+    tur: 'klasor',
+    ogeler: [
+      {
+        ad: 'Projeler',
+        tur: 'klasor',
+        ogeler: [
+          {
+            ad: 'Arşiv',
+            tur: 'klasor',
+            ogeler: [
+              {
+                ad: 'eski_not.txt',
+                tur: 'metin',
+                icerik: 'Arşiv klasöründeki metin dosyası.'
+              }
+            ]
+          },
+          {
+            ad: 'proje_notu.txt',
+            tur: 'metin',
+            icerik: 'Projeler klasörü içindeki metin dosyası.\n\n- Arayüz tasarımı\n- Dosya yönetimi'
           }
-          return true;
-        });
+        ]
+      },
+      {
+        ad: 'notlar.txt',
+        tur: 'metin',
+        icerik: 'Merhaba!\nBu metin dosyasını düzenleyip kaydedebilirsiniz.'
+      }
+    ]
+  };
 
-        currentFolder.children.splice(idx, 1);
-        renderFolder();
+  let konumParcalari = [];
+  const gecmis = [];
+  let gecmisSirasi = 0;
+
+  function istemMetni() {
+    return '/' + konumParcalari.join('/') + '$ ';
+  }
+
+  function istemiGuncelle() {
+    istemAlani.textContent = istemMetni();
+  }
+
+  function ekranaYaz(metin = '') {
+    const satir = document.createElement('div');
+    satir.textContent = metin;
+    ciktiAlani.appendChild(satir);
+    window.scrollTo(0, document.body.scrollHeight);
+  }
+
+  function parcala(girdi) {
+    const parcalar = [];
+    let suAn = '';
+    let tirnak = null;
+
+    for (let i = 0; i < girdi.length; i++) {
+      const k = girdi[i];
+
+      if (tirnak) {
+        if (k === '\\' && i + 1 < girdi.length) {
+          const sonraki = girdi[++i];
+          suAn += sonraki === 'n' ? '\n' : sonraki;
+        } else if (k === tirnak) {
+          tirnak = null;
+        } else {
+          suAn += k;
+        }
+        continue;
       }
 
-      function renderFolder() {
-        const currentFolder = pathStack[pathStack.length - 1];
-        selectedEntry = null;
-        deleteBtn.disabled = true;
-        backBtn.disabled = pathStack.length <= 1;
-        pathTextEl.textContent = pathStack.map(p => p.name).join(' / ');
-        listEl.innerHTML = '';
+      if (k === '"' || k === "'") {
+        tirnak = k;
+      } else if (k === ' ' || k === '\t') {
+        if (suAn) {
+          parcalar.push(suAn);
+          suAn = '';
+        }
+      } else if (k === '>') {
+        if (suAn) {
+          parcalar.push(suAn);
+          suAn = '';
+        }
+        if (girdi[i + 1] === '>') {
+          parcalar.push('>>');
+          i++;
+        } else {
+          parcalar.push('>');
+        }
+      } else {
+        suAn += k;
+      }
+    }
 
-        if (!currentFolder.children || currentFolder.children.length === 0) {
-          listEl.innerHTML = `<div class="empty-folder">Bu klasör boş.</div>`;
+    if (suAn) parcalar.push(suAn);
+    return parcalar;
+  }
+
+  function yoluCoz(hamYol) {
+    if (!hamYol || hamYol === '.') return [...konumParcalari];
+    const taban = hamYol.startsWith('/') ? [] : [...konumParcalari];
+    const dilimler = hamYol.split('/');
+    for (const dilim of dilimler) {
+      if (!dilim || dilim === '.') continue;
+      if (dilim === '..') {
+        if (taban.length > 0) taban.pop();
+      } else {
+        taban.push(dilim);
+      }
+    }
+    return taban;
+  }
+
+  function ogeBul(parcalar) {
+    let oge = dosyaSistemi;
+    for (const parca of parcalar) {
+      if (!oge || oge.tur !== 'klasor') return null;
+      oge = oge.ogeler.find(x => x.ad === parca) || null;
+    }
+    return oge;
+  }
+
+  function ustVeAdBul(hamYol) {
+    const parcalar = yoluCoz(hamYol);
+    if (parcalar.length === 0) return { ust: null, ad: '', parcalar };
+    const ad = parcalar[parcalar.length - 1];
+    const ust = ogeBul(parcalar.slice(0, -1));
+    return { ust, ad, parcalar };
+  }
+
+  function yolMetni(parcalar) {
+    return '/' + parcalar.join('/');
+  }
+
+  function agacYazdir(klasor, onEk = '') {
+    const sirali = [...klasor.ogeler].sort((a, b) => a.ad.localeCompare(b.ad, 'tr'));
+    sirali.forEach((oge, sira) => {
+      const son = sira === sirali.length - 1;
+      const dal = son ? '└── ' : '├── ';
+      ekranaYaz(onEk + dal + oge.ad + (oge.tur === 'klasor' ? '/' : ''));
+      if (oge.tur === 'klasor') {
+        agacYazdir(oge, onEk + (son ? '    ' : '│   '));
+      }
+    });
+  }
+
+  function komutuCalistir(ham) {
+    const satir = ham.trim();
+    ekranaYaz(istemMetni() + ham);
+    if (!satir) return;
+
+    const parcalar = parcala(satir);
+    if (parcalar.length === 0) return;
+
+    const komut = parcalar[0].toLocaleLowerCase('tr');
+    const arglar = parcalar.slice(1);
+
+    if (komut === 'yaz') {
+      const yonIdx = arglar.findIndex(t => t === '>' || t === '>>');
+      if (yonIdx !== -1) {
+        const islem = arglar[yonIdx];
+        const metin = arglar.slice(0, yonIdx).join(' ');
+        const hedef = arglar[yonIdx + 1];
+        if (!hedef) {
+          ekranaYaz('yaz: hedef dosya belirtilmedi');
+          return;
+        }
+        const { ust, ad } = ustVeAdBul(hedef);
+        if (!ust || ust.tur !== 'klasor') {
+          ekranaYaz(`yaz: ${hedef}: Böyle bir klasör yok`);
+          return;
+        }
+        let dosya = ust.ogeler.find(x => x.ad === ad);
+        if (dosya && dosya.tur === 'klasor') {
+          ekranaYaz(`yaz: ${hedef}: Bir klasör`);
+          return;
+        }
+        if (!dosya) {
+          dosya = { ad, tur: 'metin', icerik: metin };
+          ust.ogeler.push(dosya);
+        } else {
+          dosya.icerik = islem === '>>'
+            ? (dosya.icerik ? dosya.icerik + '\n' + metin : metin)
+            : metin;
+        }
+      } else {
+        ekranaYaz(arglar.join(' '));
+      }
+      return;
+    }
+
+    switch (komut) {
+      case 'konum': {
+        ekranaYaz(yolMetni(konumParcalari));
+        break;
+      }
+
+      case 'listele': {
+        const hedef = arglar[0] || '.';
+        const oge = ogeBul(yoluCoz(hedef));
+        if (!oge) {
+          ekranaYaz(`listele: ${hedef}: Böyle bir dosya veya klasör yok`);
+          return;
+        }
+        if (oge.tur === 'metin') {
+          ekranaYaz(oge.ad);
+          return;
+        }
+        const liste = [...oge.ogeler]
+          .sort((a, b) => {
+            if (a.tur !== b.tur) return a.tur === 'klasor' ? -1 : 1;
+            return a.ad.localeCompare(b.ad, 'tr');
+          })
+          .map(x => x.ad + (x.tur === 'klasor' ? '/' : ''));
+        if (liste.length > 0) ekranaYaz(liste.join('  '));
+        break;
+      }
+
+      case 'git': {
+        const hedef = arglar[0] || '/';
+        const parcaListesi = yoluCoz(hedef);
+        const oge = ogeBul(parcaListesi);
+        if (!oge) {
+          ekranaYaz(`git: ${hedef}: Böyle bir klasör yok`);
+          return;
+        }
+        if (oge.tur !== 'klasor') {
+          ekranaYaz(`git: ${hedef}: Bir klasör değil`);
+          return;
+        }
+        konumParcalari = parcaListesi;
+        istemiGuncelle();
+        break;
+      }
+
+      case 'klasör':
+      case 'klasor': {
+        if (arglar.length === 0) {
+          ekranaYaz('klasör: klasör adı belirtin');
+          return;
+        }
+        for (const arg of arglar) {
+          const { ust, ad } = ustVeAdBul(arg);
+          if (!ust || ust.tur !== 'klasor') {
+            ekranaYaz(`klasör: ${arg}: Üst klasör yok`);
+            continue;
+          }
+          if (!ad) {
+            ekranaYaz(`klasör: ${arg}: Geçersiz ad`);
+            continue;
+          }
+          if (ust.ogeler.some(x => x.ad === ad)) {
+            ekranaYaz(`klasör: ${arg}: Zaten mevcut`);
+            continue;
+          }
+          ust.ogeler.push({ ad, tur: 'klasor', ogeler: [] });
+        }
+        break;
+      }
+
+      case 'dosya': {
+        if (arglar.length === 0) {
+          ekranaYaz('dosya: dosya adı belirtin');
+          return;
+        }
+        for (const arg of arglar) {
+          const { ust, ad } = ustVeAdBul(arg);
+          if (!ust || ust.tur !== 'klasor') {
+            ekranaYaz(`dosya: ${arg}: Üst klasör yok`);
+            continue;
+          }
+          if (!ad) {
+            ekranaYaz(`dosya: ${arg}: Geçersiz ad`);
+            continue;
+          }
+          if (!ust.ogeler.some(x => x.ad === ad)) {
+            ust.ogeler.push({ ad, tur: 'metin', icerik: '' });
+          }
+        }
+        break;
+      }
+
+      case 'oku': {
+        if (arglar.length === 0) {
+          ekranaYaz('oku: dosya adı belirtin');
+          return;
+        }
+        for (const arg of arglar) {
+          const oge = ogeBul(yoluCoz(arg));
+          if (!oge) {
+            ekranaYaz(`oku: ${arg}: Böyle bir dosya yok`);
+            continue;
+          }
+          if (oge.tur === 'klasor') {
+            ekranaYaz(`oku: ${arg}: Bir klasör`);
+            continue;
+          }
+          if (oge.icerik !== '') ekranaYaz(oge.icerik);
+        }
+        break;
+      }
+
+      case 'sil': {
+        const secenekler = arglar.filter(a => a.startsWith('-'));
+        const hedefler = arglar.filter(a => !a.startsWith('-'));
+        const tumu = secenekler.some(s => s.includes('t') || s.includes('T'));
+
+        if (hedefler.length === 0) {
+          ekranaYaz('sil: hedef belirtin');
           return;
         }
 
-        currentFolder.children.forEach((entry) => {
-          const row = document.createElement('div');
-          row.className = 'file-row';
-          const icon = entry.type === 'folder' ? '📁' : '📄';
-          row.innerHTML = `
-            <div class="file-name"><span class="icon">${icon}</span><span>${entry.name}</span></div>
-            <button class="row-del-btn" title="Sil">🗑️</button>
-          `;
-
-          row.addEventListener('click', (e) => {
-            e.stopPropagation();
-            listEl.querySelectorAll('.file-row').forEach(r => r.classList.remove('selected'));
-            row.classList.add('selected');
-            selectedEntry = entry;
-            deleteBtn.disabled = false;
-          });
-
-          row.addEventListener('dblclick', () => {
-            if (entry.type === 'folder') {
-              pathStack.push(entry);
-              renderFolder();
-            } else if (entry.type === 'text') {
-              const filePath = [...pathStack.map(p => p.name), entry.name].join('/');
-              openTextFileWindow(entry, filePath);
-            }
-          });
-
-          const rowDelBtn = row.querySelector('.row-del-btn');
-          rowDelBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            deleteEntry(entry);
-          });
-          rowDelBtn.addEventListener('dblclick', (e) => e.stopPropagation());
-
-          listEl.appendChild(row);
-        });
+        for (const hedef of hedefler) {
+          const { ust, ad, parcalar: hParcalar } = ustVeAdBul(hedef);
+          if (hParcalar.length === 0) {
+            ekranaYaz('sil: kök dizin silinemez');
+            continue;
+          }
+          if (!ust || ust.tur !== 'klasor') {
+            ekranaYaz(`sil: ${hedef}: Bulunamadı`);
+            continue;
+          }
+          const idx = ust.ogeler.findIndex(x => x.ad === ad);
+          if (idx === -1) {
+            ekranaYaz(`sil: ${hedef}: Bulunamadı`);
+            continue;
+          }
+          if (ust.ogeler[idx].tur === 'klasor' && !tumu) {
+            ekranaYaz(`sil: ${hedef}: Bir klasör (-t kullanın)`);
+            continue;
+          }
+          ust.ogeler.splice(idx, 1);
+        }
+        break;
       }
 
-      function startCreateItem(type) {
-        renderFolder();
-        const emptyMsg = listEl.querySelector('.empty-folder');
-        if (emptyMsg) emptyMsg.remove();
+      case 'boşsil':
+      case 'bossil': {
+        if (arglar.length === 0) {
+          ekranaYaz('boşsil: klasör adı belirtin');
+          return;
+        }
+        for (const hedef of arglar) {
+          const { ust, ad, parcalar: hParcalar } = ustVeAdBul(hedef);
+          if (hParcalar.length === 0) {
+            ekranaYaz('boşsil: kök dizin silinemez');
+            continue;
+          }
+          if (!ust) {
+            ekranaYaz(`boşsil: ${hedef}: Bulunamadı`);
+            continue;
+          }
+          const idx = ust.ogeler.findIndex(x => x.ad === ad);
+          if (idx === -1) {
+            ekranaYaz(`boşsil: ${hedef}: Bulunamadı`);
+            continue;
+          }
+          const oge = ust.ogeler[idx];
+          if (oge.tur !== 'klasor') {
+            ekranaYaz(`boşsil: ${hedef}: Bir klasör değil`);
+            continue;
+          }
+          if (oge.ogeler.length > 0) {
+            ekranaYaz(`boşsil: ${hedef}: Klasör boş değil`);
+            continue;
+          }
+          ust.ogeler.splice(idx, 1);
+        }
+        break;
+      }
 
-        const currentFolder = pathStack[pathStack.length - 1];
-        const defaultName = type === 'folder'
-          ? getUniqueName('Yeni Klasör')
-          : getUniqueName('yeni_belge', '.txt');
+      case 'taşı':
+      case 'tasi': {
+        if (arglar.length < 2) {
+          ekranaYaz('taşı: kaynak ve hedef belirtin');
+          return;
+        }
+        const kaynakBilgi = ustVeAdBul(arglar[0]);
+        if (!kaynakBilgi.ust || kaynakBilgi.parcalar.length === 0) {
+          ekranaYaz(`taşı: ${arglar[0]}: Taşınamaz`);
+          return;
+        }
+        const kIdx = kaynakBilgi.ust.ogeler.findIndex(x => x.ad === kaynakBilgi.ad);
+        if (kIdx === -1) {
+          ekranaYaz(`taşı: ${arglar[0]}: Bulunamadı`);
+          return;
+        }
+        const kaynakOge = kaynakBilgi.ust.ogeler[kIdx];
+        const hedefParcalar = yoluCoz(arglar[1]);
+        const hedefOge = ogeBul(hedefParcalar);
 
-        const row = document.createElement('div');
-        row.className = 'file-row creating';
-        row.innerHTML = `
-          <div class="file-name">
-            <span class="icon">${type === 'folder' ? '📁' : '📄'}</span>
-            <input type="text" class="inline-name-input" value="${defaultName}" />
-          </div>
-          <div class="inline-btns">
-            <button class="inline-btn" id="confirm-create" title="Oluştur">✓</button>
-            <button class="inline-btn" id="cancel-create" title="İptal">✕</button>
-          </div>
-        `;
-
-        listEl.prepend(row);
-
-        const input = row.querySelector('.inline-name-input');
-        input.focus();
-        input.select();
-
-        function confirm() {
-          let rawName = input.value.trim();
-          if (!rawName) {
-            renderFolder();
+        if (hedefOge && hedefOge.tur === 'klasor') {
+          if (
+            kaynakOge.tur === 'klasor' &&
+            hedefParcalar.length >= kaynakBilgi.parcalar.length &&
+            kaynakBilgi.parcalar.every((p, i) => hedefParcalar[i] === p)
+          ) {
+            ekranaYaz('taşı: klasör kendi içine taşınamaz');
             return;
           }
-
-          if (type === 'text') {
-            if (!rawName.toLowerCase().endsWith('.txt')) {
-              rawName += '.txt';
-            }
-            const base = rawName.slice(0, -4);
-            const finalName = getUniqueName(base, '.txt');
-            currentFolder.children.push({ name: finalName, type: 'text', content: '' });
-          } else {
-            const finalName = getUniqueName(rawName);
-            currentFolder.children.push({ name: finalName, type: 'folder', children: [] });
+          if (hedefOge.ogeler.some(x => x.ad === kaynakOge.ad)) {
+            ekranaYaz(`taşı: ${arglar[1]}: Aynı adlı öğe zaten var`);
+            return;
           }
-
-          renderFolder();
-        }
-
-        row.querySelector('#confirm-create').onclick = confirm;
-        row.querySelector('#cancel-create').onclick = renderFolder;
-
-        input.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            confirm();
-          } else if (e.key === 'Escape') {
-            e.preventDefault();
-            renderFolder();
+          kaynakBilgi.ust.ogeler.splice(kIdx, 1);
+          hedefOge.ogeler.push(kaynakOge);
+        } else {
+          const hedefBilgi = ustVeAdBul(arglar[1]);
+          if (!hedefBilgi.ust || hedefBilgi.ust.tur !== 'klasor' || !hedefBilgi.ad) {
+            ekranaYaz(`taşı: ${arglar[1]}: Geçersiz hedef`);
+            return;
           }
-        });
+          if (hedefBilgi.ust.ogeler.some(x => x.ad === hedefBilgi.ad)) {
+            ekranaYaz(`taşı: ${arglar[1]}: Zaten mevcut`);
+            return;
+          }
+          kaynakBilgi.ust.ogeler.splice(kIdx, 1);
+          kaynakOge.ad = hedefBilgi.ad;
+          hedefBilgi.ust.ogeler.push(kaynakOge);
+        }
+        break;
       }
 
-      listEl.addEventListener('click', () => {
-        listEl.querySelectorAll('.file-row').forEach(r => r.classList.remove('selected'));
-        selectedEntry = null;
-        deleteBtn.disabled = true;
-      });
-
-      addFolderBtn.onclick = () => startCreateItem('folder');
-      addTextBtn.onclick = () => startCreateItem('text');
-      deleteBtn.onclick = () => deleteEntry(selectedEntry);
-
-      winObj.el.addEventListener('keydown', (e) => {
-        if (e.key === 'Delete' && selectedEntry && document.activeElement.tagName !== 'INPUT') {
-          deleteEntry(selectedEntry);
+      case 'ağaç':
+      case 'agac': {
+        const hedef = arglar[0] || '.';
+        const hParcalar = yoluCoz(hedef);
+        const oge = ogeBul(hParcalar);
+        if (!oge) {
+          ekranaYaz(`ağaç: ${hedef}: Bulunamadı`);
+          return;
         }
-      });
-
-      backBtn.onclick = () => {
-        if (pathStack.length > 1) {
-          pathStack.pop();
-          renderFolder();
-        }
-      };
-
-      renderFolder();
-    }
-
-    // Metin Dosyası Penceresini Aç
-    function openTextFileWindow(fileNode, filePath) {
-      const key = 'text:' + filePath;
-      const existing = openWindows.find(w => w.key === key);
-      if (existing) {
-        if (existing.el.classList.contains('minimized')) {
-          existing.el.classList.remove('minimized');
-        }
-        focusWindow(existing.id);
-        return;
+        ekranaYaz(yolMetni(hParcalar));
+        if (oge.tur === 'klasor') agacYazdir(oge);
+        break;
       }
 
-      const winObj = createWindow({
-        key,
-        title: fileNode.name,
-        icon: '📄',
-        width: 460,
-        height: 340,
-        contentHTML: `
-          <div class="text-bar">
-            <button class="mini-btn" id="save-file-btn">💾 Kaydet</button>
-            <span id="save-status" style="font-size:11px; color:#94a3b8; margin-left:auto;"></span>
-          </div>
-          <textarea class="text-editor" id="text-editor"></textarea>
-        `
-      });
-
-      const editor = winObj.el.querySelector('#text-editor');
-      const saveBtn = winObj.el.querySelector('#save-file-btn');
-      const statusEl = winObj.el.querySelector('#save-status');
-
-      editor.value = fileNode.content || '';
-
-      function saveFile() {
-        fileNode.content = editor.value;
-        statusEl.textContent = 'Kaydedildi ✓';
-        setTimeout(() => { statusEl.textContent = ''; }, 2000);
+      case 'temizle': {
+        ciktiAlani.innerHTML = '';
+        break;
       }
 
-      saveBtn.onclick = saveFile;
-      editor.addEventListener('keydown', (e) => {
-        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
-          e.preventDefault();
-          saveFile();
-        }
-      });
+      case 'yardım':
+      case 'yardim': {
+        ekranaYaz('listele [yol]            klasör içeriğini göster');
+        ekranaYaz('git [yol]                klasör değiştir');
+        ekranaYaz('konum                    bulunulan dizini göster');
+        ekranaYaz('ağaç [yol]               klasör ağacını göster');
+        ekranaYaz('klasör <ad>              klasör oluştur');
+        ekranaYaz('dosya <ad>               boş dosya oluştur');
+        ekranaYaz('oku <dosya>              dosya içeriğini oku');
+        ekranaYaz('yaz <metin> > <dosya>    dosyaya yaz (>> sonuna ekler)');
+        ekranaYaz('taşı <kaynak> <hedef>    taşı veya yeniden adlandır');
+        ekranaYaz('sil [-t] <ad>            dosya veya klasör sil');
+        ekranaYaz('boşsil <klasör>          boş klasör sil');
+        ekranaYaz('temizle                  ekranı temizle');
+        ekranaYaz('yardım                   komut listesini göster');
+        break;
+      }
+
+      default:
+        ekranaYaz(`${komut}: komut bulunamadı (yardım yazın)`);
     }
+  }
 
-    function focusWindow(winId) {
-      openWindows.forEach(w => {
-        if (w.id === winId) {
-          w.el.style.zIndex = ++zIndexCounter;
-        }
-      });
+  function tamamla() {
+    const deger = komutAlani.value;
+    const sonBosluk = deger.lastIndexOf(' ');
+    if (sonBosluk === -1) return;
+
+    const onEk = deger.slice(0, sonBosluk + 1);
+    const parca = deger.slice(sonBosluk + 1);
+    const egikIdx = parca.lastIndexOf('/');
+    const dizinKismi = egikIdx === -1 ? '.' : parca.slice(0, egikIdx) || '/';
+    const adKismi = egikIdx === -1 ? parca : parca.slice(egikIdx + 1);
+
+    const dizin = ogeBul(yoluCoz(dizinKismi));
+    if (!dizin || dizin.tur !== 'klasor') return;
+
+    const eslesen = dizin.ogeler.filter(x =>
+      x.ad.toLocaleLowerCase('tr').startsWith(adKismi.toLocaleLowerCase('tr'))
+    );
+    if (eslesen.length === 1) {
+      const m = eslesen[0];
+      const taban = egikIdx === -1 ? '' : parca.slice(0, egikIdx + 1);
+      komutAlani.value = onEk + taban + m.ad + (m.tur === 'klasor' ? '/' : '');
     }
+  }
 
-    // Sürükle Bırak
-    function makeDraggable(winEl, headerEl) {
-      let isDragging = false, startX, startY, origX, origY;
-
-      headerEl.addEventListener('mousedown', (e) => {
-        if (e.target.closest('.win-btn') || winEl.classList.contains('maximized')) return;
-        isDragging = true;
-        startX = e.clientX;
-        startY = e.clientY;
-        origX = winEl.offsetLeft;
-        origY = winEl.offsetTop;
-      });
-
-      window.addEventListener('mousemove', (e) => {
-        if (!isDragging) return;
-        const dx = e.clientX - startX;
-        const dy = e.clientY - startY;
-        winEl.style.left = (origX + dx) + 'px';
-        winEl.style.top = Math.max(0, origY + dy) + 'px';
-      });
-
-      window.addEventListener('mouseup', () => { isDragging = false; });
+  komutAlani.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      const deger = komutAlani.value;
+      if (deger.trim()) {
+        gecmis.push(deger);
+        gecmisSirasi = gecmis.length;
+      }
+      komutAlani.value = '';
+      komutuCalistir(deger);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (gecmisSirasi > 0) {
+        gecmisSirasi--;
+        komutAlani.value = gecmis[gecmisSirasi];
+      }
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (gecmisSirasi < gecmis.length - 1) {
+        gecmisSirasi++;
+        komutAlani.value = gecmis[gecmisSirasi];
+      } else {
+        gecmisSirasi = gecmis.length;
+        komutAlani.value = '';
+      }
+    } else if (e.key === 'Tab') {
+      e.preventDefault();
+      tamamla();
     }
+  });
 
-    desktopEl.addEventListener('click', () => {
-      document.querySelectorAll('.desktop-icon').forEach(i => i.classList.remove('selected'));
-    });
+  document.body.addEventListener('click', () => {
+    if (!window.getSelection().toString()) {
+      komutAlani.focus();
+    }
+  });
 
-    renderDesktopIcons();
-  </script>
+  istemiGuncelle();
+  komutAlani.focus();
+</script>
 </body>
 </html>
